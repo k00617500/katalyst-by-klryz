@@ -6,4 +6,5 @@ export const attendedSessions = [
   { title: "Governing the Future: The Ethics of AI", date: "2026-09-26", issued: "2026-09-26", summary: "Responsible AI use, with a focus on fairness, transparency, accountability, and privacy.", location: "West Visayas State University · Zoom" },
   { title: "RELX | AI Summit 2026", date: "2026-10-09", location: "3/F Richmonde Tower, 8 Enterprise Road, Iloilo Business Park, Mandurriao, Iloilo City" },
   { title: "CTRL + AI: Reboot Reality", date: "2026-10-24", issued: "2026-10-24", summary: "Generative AI and its role in productivity, digital innovation, and intelligent information systems.", location: "West Visayas State University · Zoom" },
+  { title: "Python Programming with AI Integration", date: "2026-11-23", issued: "2026-11-23", summary: "A 4-hour session conducted by the Department of Information and Communications Technology (DICT) Region VI through its ICT Literacy and Competency Development Bureau.", location: "DICT Region VI · Zoom" },
 ];
