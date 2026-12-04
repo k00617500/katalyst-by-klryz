@@ -154,10 +154,10 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={song.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.25 }}>
                 <div className="flex items-center gap-2">
-                  <p className="truncate text-[13px] leading-tight font-semibold">{song.title}</p>
+                  <p className="min-w-0 break-words text-[13px] leading-tight font-semibold">{song.title}</p>
                   <Equalizer playing={isPlaying} />
                 </div>
-                <p className="mt-0.5 truncate text-xs text-muted-foreground">{song.artist}</p>
+                <p className="mt-0.5 min-w-0 break-words text-xs text-muted-foreground">{song.artist}</p>
               </motion.div>
             </AnimatePresence>
           </div>

@@ -125,7 +125,7 @@ export function MediaGrid({
                   <Image src={url} alt={media.alt_text ?? media.file_name} fill className="object-cover" unoptimized />
                 </button>
                 <div className="space-y-1.5 p-2">
-                  <p className="truncate text-xs font-medium text-foreground" title={media.file_name}>
+                  <p className="min-w-0 break-words text-xs font-medium text-foreground" title={media.file_name}>
                     {media.file_name}
                   </p>
                   <p className="font-mono text-[10px] text-muted-foreground">

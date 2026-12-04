@@ -23,7 +23,7 @@ export function ScheduledPostsList({ posts }: { posts: ScheduledPost[] }) {
       {posts.map((post) => (
         <div key={post.id} className="flex items-center justify-between gap-3 p-3 text-sm">
           <div className="min-w-0">
-            <p className="truncate text-foreground">{post.title}</p>
+            <p className="min-w-0 break-words text-foreground">{post.title}</p>
             <p className="text-xs text-muted-foreground">
               {new Date(post.scheduledAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
             </p>

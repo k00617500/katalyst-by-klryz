@@ -7,6 +7,7 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
 import { profile } from "@/data/profile";
 import { skillGroups, languages, interests, currentlyLearning } from "@/data/skills";
+import { HorizontalScroll } from "@/components/animations/horizontal-scroll";
 import { ArchetypeKeyboardSection } from "@/components/sections/archetype-keyboard-section";
 
 export const metadata: Metadata = {
@@ -24,6 +25,7 @@ export default function AboutPage() {
         marqueeItems={profile.roles}
       />
 
+      <HorizontalScroll label="About me">
       <section className="container-page section-y border-t border-border/60">
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
           <ScrollReveal>
@@ -80,7 +82,7 @@ export default function AboutPage() {
                 {group.skills.map((skill) => (
                   <li
                     key={skill}
-                    className="rounded-md border border-border px-4 py-2.5 font-mono text-sm text-muted-foreground transition-colors hover:border-brand hover:bg-brand/5 hover:text-foreground md:text-base"
+                    className="rounded-md border border-border px-4 py-2.5 font-mono text-sm text-foreground transition-colors hover:border-brand hover:bg-brand/5 hover:text-foreground md:text-base"
                   >
                     {skill}
                   </li>
@@ -98,7 +100,7 @@ export default function AboutPage() {
               {languages.map((lang) => (
                 <span
                   key={lang}
-                  className="rounded-md border border-border px-4 py-2.5 font-mono text-sm text-muted-foreground md:text-base"
+                  className="rounded-md border border-border px-4 py-2.5 font-mono text-sm text-foreground md:text-base"
                 >
                   {lang}
                 </span>
@@ -114,7 +116,7 @@ export default function AboutPage() {
               {interests.map((interest) => (
                 <span
                   key={interest}
-                  className="rounded-md border border-border px-4 py-2.5 font-mono text-sm text-muted-foreground md:text-base"
+                  className="rounded-md border border-border px-4 py-2.5 font-mono text-sm text-foreground md:text-base"
                 >
                   {interest}
                 </span>
@@ -136,13 +138,15 @@ export default function AboutPage() {
           {currentlyLearning.map((item) => (
             <span
               key={item}
-              className="rounded-md border border-dashed border-border px-4 py-2.5 font-mono text-sm text-muted-foreground md:text-base"
+              className="rounded-md border border-dashed border-border px-4 py-2.5 font-mono text-sm text-foreground md:text-base"
             >
               {item}
             </span>
           ))}
         </ScrollReveal>
       </section>
+
+      </HorizontalScroll>
 
       <section className="container-page section-y border-t border-border/60">
         <ScrollReveal className="flex flex-wrap items-center gap-6">

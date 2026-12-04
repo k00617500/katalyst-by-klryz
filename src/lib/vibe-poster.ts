@@ -343,13 +343,13 @@ export function drawPoster(ctx: CanvasRenderingContext2D, options: PosterOptions
 
   // Footer: the username (the only bold text), the qualitative review, then a one-sentence narrative.
   const name = options.username.trim() || "you";
-  const shown = name.length > 18 ? `${name.slice(0, 17)}…` : name;
+  const shown = name;
   const centered = frame.footer === "center";
   const textX = centered ? frame.w / 2 : 56;
   ctx.textAlign = centered ? "center" : "left";
   ctx.fillStyle = colors.fg;
   ctx.font = `700 ${frame.nameFont}px ${fontFamily}`;
-  ctx.fillText(shown, textX, frame.nameY);
+  ctx.fillText(shown, textX, frame.nameY, frame.w - 112);
   ctx.font = `400 ${frame.resultsFont}px ${fontFamily}`;
   ctx.fillText(`results : ${options.review.toLowerCase()}`, textX, frame.resultsY);
   ctx.font = `400 ${frame.blurbFont}px ${fontFamily}`;

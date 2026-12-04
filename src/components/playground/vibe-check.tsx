@@ -586,7 +586,7 @@ export function VibeCheck() {
         Feeling a bit quirky? I won&apos;t judge. Pick a face, pick your moods, and watch it get weird.
       </p>
 
-      <div className="mx-auto mt-10 grid max-w-4xl items-stretch gap-3 lg:grid-cols-2">
+      <div className="mx-auto mt-10 grid max-w-5xl items-stretch gap-3 lg:grid-cols-2">
         <div className="flex flex-col gap-4 rounded-3xl border border-border bg-card p-5 sm:p-6 lg:aspect-square">
           <Stepper step={step} />
 
@@ -596,8 +596,11 @@ export function VibeCheck() {
                 <p className="text-2xl font-medium tracking-tight">First things first.</p>
                 <p className="mt-1.5 text-muted-foreground">What should I call you?</p>
               </div>
-              <input value={username} onChange={(event) => setUsername(event.target.value.slice(0, 24))} placeholder="your name or alias" autoComplete="off" aria-label="Your name or alias"
-                className="w-full max-w-xs rounded-2xl border border-border bg-background px-4 py-3 text-center text-base outline-none transition-colors focus:border-brand" />
+              <div className="flex w-full max-w-sm flex-wrap items-center justify-center gap-2">
+                <Button type="button" variant="outline" className="h-12 rounded-2xl px-5" onClick={() => { setUsername("Guest"); setStep("face"); }}>Guest</Button>
+                <input value={username} onChange={(event) => setUsername(event.target.value.slice(0, 24))} placeholder="Enter name here" autoComplete="off" aria-label="Your name or alias"
+                  className="h-12 min-w-0 flex-1 rounded-2xl border border-border bg-background px-4 text-center text-base outline-none transition-colors focus:border-brand" />
+              </div>
               <div className="flex flex-wrap justify-center gap-3">
                 <Button type="button" variant="outline" className="rounded-full pr-5" disabled><ArrowLeft className="size-4" />Prev</Button>
                 <Button type="submit" className="rounded-full pl-6" disabled={!name}>Next<ArrowRight className="size-4" /></Button>
@@ -664,6 +667,7 @@ export function VibeCheck() {
                 <p className="text-lg font-medium tracking-tight sm:text-xl">What are you feeling{name ? `, ${name}` : ""}?</p>
                 <p className="mt-0.5 text-sm text-muted-foreground">Pick {MIN_MOODS} to {MAX_MOODS}. They become your chart.</p>
               </div>
+              <div className="@container w-full">
               <div className="grid w-full grid-cols-4 gap-1.5 sm:gap-2" role="group" aria-label="Moods">
                 {MOOD_OPTIONS.map((mood) => {
                   const active = picked.includes(mood.label);
@@ -671,11 +675,12 @@ export function VibeCheck() {
                   return (
                     <button key={mood.label} type="button" aria-pressed={active} disabled={full} title={mood.description}
                       onMouseEnter={() => setMoodHint(mood.description)} onFocus={() => setMoodHint(mood.description)} onClick={() => { toggleMood(mood.label); setMoodHint(mood.description); }}
-                      className={`h-9 truncate rounded-xl border px-1 text-xs transition-colors sm:h-10 sm:text-sm ${
+                      className={`h-9 min-w-0 rounded-xl border px-0.5 text-[length:clamp(9px,2.8cqw,13px)] leading-tight whitespace-nowrap transition-colors sm:h-10 ${
                         active ? "border-brand bg-brand text-brand-foreground" : "border-border bg-background hover:border-foreground disabled:opacity-40 disabled:hover:border-border"
                       }`}>{mood.label}</button>
                   );
                 })}
+              </div>
               </div>
               <p className="min-h-5 text-sm text-muted-foreground" aria-live="polite">{moodHint || "Hover a mood to see what it means."}</p>
               <StepNav onPrev={() => setStep("face")} onNext={() => setStep("rate")} nextDisabled={picked.length < MIN_MOODS} />
@@ -691,7 +696,7 @@ export function VibeCheck() {
               <div className="flex w-full flex-col gap-2">
                 {chosen.map((mood) => (
                   <div key={mood.label} role="group" aria-label={mood.label} className="grid grid-cols-[5.75rem_1fr] items-center gap-2 sm:grid-cols-[6.75rem_1fr]">
-                    <span className="truncate text-left font-mono text-[11px] tracking-wider uppercase sm:text-xs">{mood.label}</span>
+                    <span className="min-w-0 break-words text-left font-mono text-[11px] tracking-wider uppercase sm:text-xs">{mood.label}</span>
                     <div className="grid grid-cols-5 gap-1.5">
                       {RATING_NUMBERS.map((number) => (
                         <button key={number} type="button" aria-pressed={mood.rating === number} onClick={() => setRatings((value) => ({ ...value, [mood.label]: number }))}

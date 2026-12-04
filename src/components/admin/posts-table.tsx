@@ -65,7 +65,7 @@ function PostRow({ post }: { post: PostWithRelations }) {
         <Link href={`/admin/posts/${post.id}/edit`} className="font-medium text-foreground hover:underline">
           {post.title || "Untitled"}
         </Link>
-        <p className="truncate text-xs text-muted-foreground">/{post.slug}</p>
+        <p className="min-w-0 break-words text-xs text-muted-foreground">/{post.slug}</p>
       </td>
       <td className="px-4 py-3 text-muted-foreground">{post.category?.name ?? "—"}</td>
       <td className="px-4 py-3">

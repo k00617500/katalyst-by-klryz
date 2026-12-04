@@ -154,7 +154,7 @@ export default async function DashboardPage({
                   href={`/admin/posts/${article.id}/edit`}
                   className="flex items-center justify-between p-3 text-sm hover:bg-accent/40"
                 >
-                  <span className="truncate text-foreground">{article.title}</span>
+                  <span className="min-w-0 break-words text-foreground">{article.title}</span>
                   <span className="shrink-0 text-muted-foreground">{article.views} views</span>
                 </Link>
               ))

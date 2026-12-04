@@ -134,7 +134,7 @@ export default async function JournalArticlePage({
         {article.tags.length > 0 && (
           <div className="mt-4 flex flex-wrap gap-2">
             {article.tags.map((tag) => (
-              <span key={tag.id} className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
+              <span key={tag.id} className="rounded-md border border-border px-2.5 py-0.5 text-xs text-muted-foreground">
                 {tag.name}
               </span>
             ))}

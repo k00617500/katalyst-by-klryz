@@ -263,7 +263,7 @@ export default async function ProjectPage({
             {project.technologies.map((t) => (
               <span
                 key={t}
-                className="rounded-full border border-border px-3 py-1 font-mono text-xs"
+                className="rounded-md border border-border px-3 py-1 font-mono text-xs"
               >
                 {t}
               </span>

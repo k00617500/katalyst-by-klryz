@@ -7,6 +7,8 @@ import { FilterBar } from "@/components/ui/filter-bar";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
+import { ProjectSlider } from "@/components/projects/project-slider";
+import { useDesktop } from "@/components/animations/use-desktop";
 import { ViewToggle, type ContentView } from "@/components/ui/view-toggle";
 
 const categories: { value: ProjectCategory | "all"; label: string }[] = [
@@ -21,7 +23,10 @@ const categories: { value: ProjectCategory | "all"; label: string }[] = [
 
 export function ProjectsGrid({ projects }: { projects: Project[] }) {
   const [active, setActive] = useState<ProjectCategory | "all">("all");
-  const [view, setView] = useState<ContentView>("list");
+  const desktop = useDesktop();
+  const [chosenView, setView] = useState<ContentView | null>(null);
+  // Desktop opens on the three-card slider; phones keep the list.
+  const view: ContentView = chosenView ?? (desktop ? "grid" : "list");
 
   const filtered = useMemo(() => {
     if (active === "all") return projects;
@@ -36,7 +41,7 @@ export function ProjectsGrid({ projects }: { projects: Project[] }) {
       </div>
 
       {filtered.length > 0 ? (
-        view === "grid" ? <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        view === "grid" ? desktop ? <ProjectSlider key={active} projects={filtered} /> : <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((project) => (
             <ProjectCard key={project.slug} project={project} />
           ))}

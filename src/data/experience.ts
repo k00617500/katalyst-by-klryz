@@ -1,6 +1,17 @@
 import type { ExperienceEntry } from "@/types/experience";
 
+// Most recent first: the first entry is the biggest box.
 export const experienceEntries: ExperienceEntry[] = [
+  {
+    id: "cramgrounds-study-hub",
+    type: "work",
+    organization: "Cramgrounds Study Hub",
+    position: "Creative Director",
+    startDate: "March 28, 2026",
+    endDate: "November 9, 2026",
+    location: "Morayto, Manila, PH",
+    description: "Creative Director of Cramgrounds, a study hub near FEU Manila in Morayto.",
+  },
   {
     id: "asenxo-thesis",
     type: "research",
@@ -11,14 +22,6 @@ export const experienceEntries: ExperienceEntry[] = [
     description: "ASENXO: A Project Management System for DOST SETUP 4.0 iFund Program with Project Completion Prediction using Logistic Regression.",
     responsibilities: ["Leading the ASENXO undergraduate thesis, designing its user experience and interfaces, and developing the web-based project management system with project completion prediction using logistic regression."],
     skills: ["Project Leadership", "UI/UX Design", "Web Development", "Logistic Regression"],
-  },
-  {
-    id: "cramgrounds-study-hub",
-    type: "work",
-    organization: "Cramgrounds Study Hub",
-    position: "Creative Director",
-    startDate: "March 28, 2026",
-    endDate: "November 9, 2026",
   },
   {
     id: "foreal-solutions",

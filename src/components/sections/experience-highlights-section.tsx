@@ -1,20 +1,24 @@
 import Link from "next/link";
-import { ArrowUpRight, BriefcaseBusiness, GraduationCap, Laptop, MapPin, Newspaper, Rocket } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BriefcaseBusiness, GraduationCap, Laptop, MapPin, Newspaper, Rocket } from "lucide-react";
 import { ScrollReveal } from "@/components/animations/scroll-reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
+import { ExperienceBoxes } from "@/components/experience/experience-boxes";
 import { experienceEntries } from "@/data/experience";
 
-const highlightIds = ["asenxo-thesis", "foreal-solutions", "wvsu-binhi-tbi", "techyger", "icon-publication"];
-
 export function ExperienceHighlightsSection() {
-  const highlights = experienceEntries.filter((entry) => highlightIds.includes(entry.id));
-  return <section className="container-page section-y border-t border-border/60">
+  const highlights = experienceEntries.slice(0, 5);
+  return <ExperienceBoxes
+    entries={highlights}
+    heading={<SectionHeading eyebrow="Experience" title="Where I've put in the work" description="Building products, shaping brands, and leading creative work." />}
+    footer={<div className="xbox-more"><p>Want to see more of my experiences?</p><Link href="/experience">Click here to see them all <ArrowRight className="size-4" /></Link></div>}
+  >
+  <section className="container-page section-y border-t border-border/60">
     <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
       <ScrollReveal><SectionHeading eyebrow="Experience" title="Where I've put in the work" description="Building products, shaping brands, and leading creative work." /></ScrollReveal>
       <Button asChild variant="outline" className="rounded-full"><Link href="/experience">Full experience <ArrowUpRight className="size-4" /></Link></Button>
     </div>
-    <div className="grid gap-5 md:grid-cols-2">
+    <div className="highlights-grid grid gap-5 md:grid-cols-2">
       {highlights.map((entry) => {
         const Icon = entry.id === "foreal-solutions" ? Laptop : entry.type === "research" ? GraduationCap : entry.type === "startup" ? Rocket : entry.type === "organization" ? Newspaper : BriefcaseBusiness;
         return <ScrollReveal key={entry.id} className={`group rounded-lg border border-border p-6 transition-colors hover:border-brand/60 hover:bg-brand/5 md:p-7 ${entry.type === "research" ? "md:col-span-2" : ""}`}>
@@ -30,5 +34,10 @@ export function ExperienceHighlightsSection() {
         </ScrollReveal>;
       })}
     </div>
-  </section>;
+    <div className="mt-8 flex flex-col items-center gap-3 text-center">
+      <p>Want to see more of my experiences?</p>
+      <Button asChild className="rounded-full"><Link href="/experience">Click here to see them all <ArrowRight className="size-4" /></Link></Button>
+    </div>
+  </section>
+  </ExperienceBoxes>;
 }

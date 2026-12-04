@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { gsap, useGSAP, registerGsap } from "@/components/providers/gsap-provider";
+import { DESKTOP_QUERY } from "./use-desktop";
 
 interface ScrollRevealProps {
   children: ReactNode;
@@ -33,6 +34,8 @@ export function ScrollReveal({
         "(prefers-reduced-motion: reduce)",
       ).matches;
       if (prefersReduced) return;
+      // Desktop panels swipe sideways, so a vertical scroll trigger would leave their lower rows hidden.
+      if (ref.current.closest(".hs") && window.matchMedia(DESKTOP_QUERY).matches) return;
 
       const targets = stagger
         ? gsap.utils.toArray<HTMLElement>(ref.current.children)

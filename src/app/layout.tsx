@@ -8,11 +8,11 @@ import { SoundProvider } from "@/components/providers/sound-provider";
 import { profile } from "@/data/profile";
 import { cn } from "@/lib/utils";
 
-// Geist is used for the Vibe Check poster; the rest of the site keeps its own font stack.
+// Geist is the body typeface (DM Sans does the headings).
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "700"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({

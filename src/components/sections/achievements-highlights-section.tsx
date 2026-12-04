@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { ArrowUpRight, Award } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { ScrollReveal } from "@/components/animations/scroll-reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
+import { AchievementCard } from "@/components/achievements/achievement-card";
 import { achievements } from "@/data/achievements";
 
 const highlightIds = ["nextgenph-2025", "aideas-2025", "silver-medal-academic-award"];
@@ -24,20 +25,9 @@ export function AchievementsHighlightsSection() {
         </Button>
       </div>
 
-      <ScrollReveal stagger={0.1} className="divide-y divide-border border-t border-border">
-        {highlights.map((item) => (
-          <div
-            key={item.id}
-            className="group flex items-center gap-4 py-5 transition-colors"
-          >
-            <Award className="size-4 shrink-0 text-brand-ink transition-transform duration-300 group-hover:scale-110" />
-            <p className="font-medium tracking-tight">{item.title}</p>
-            {item.organization && (
-              <p className="ml-auto text-sm text-muted-foreground">{item.organization}</p>
-            )}
-          </div>
-        ))}
-      </ScrollReveal>
+      <div className="grid gap-5 md:grid-cols-3">
+        {highlights.map((item) => <AchievementCard key={item.id} item={item} />)}
+      </div>
     </section>
   );
 }

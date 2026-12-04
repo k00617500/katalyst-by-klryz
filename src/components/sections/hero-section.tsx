@@ -132,7 +132,7 @@ export function HeroSection() {
         <div className="flex flex-wrap items-center justify-center gap-4">
           <div data-hero-cta>
             <MagneticButton>
-              <Button asChild size="lg" className="glow-border rounded-full px-7">
+              <Button asChild size="lg" className="rounded-full px-7">
                 <Link href="/projects">
                   View Projects
                   <ArrowUpRight className="size-4" />
@@ -141,8 +141,9 @@ export function HeroSection() {
             </MagneticButton>
           </div>
           <div data-hero-cta>
-            <Button asChild size="lg" variant="ghost" className="rounded-full px-5">
+            <Button asChild size="lg" variant="ghost" className="glass-button rounded-full px-5">
               <Link href={profile.resumeUrl} target="_blank" onClick={() => track("resume_download")}>
+                <span className="glass-shine" aria-hidden />
                 Download Résumé
               </Link>
             </Button>

@@ -1,3 +1,4 @@
+import { HorizontalScroll } from "@/components/animations/horizontal-scroll";
 import { HeroSection } from "@/components/sections/hero-section";
 import { AboutPreviewSection } from "@/components/sections/about-preview-section";
 import { ProjectCarousel } from "@/components/sections/project-carousel";
@@ -13,12 +14,14 @@ export default function Home() {
     <>
       <HeroSection />
       <AboutPreviewSection />
+      <HorizontalScroll label="Highlights">
       <ExpertiseSection />
       <ProjectCarousel />
       <ToolkitSection />
       <ExperienceHighlightsSection />
       <AchievementsHighlightsSection />
       <CurrentlyExploringSection />
+      </HorizontalScroll>
       <ContactCtaSection />
     </>
   );

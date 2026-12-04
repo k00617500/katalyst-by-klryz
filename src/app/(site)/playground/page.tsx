@@ -7,6 +7,7 @@ import { TextReveal } from "@/components/animations/text-reveal";
 import { VibeCheck } from "@/components/playground/vibe-check";
 import { ScrollDown } from "@/components/playground/scroll-down";
 import { ChristmasTree } from "@/components/playground/christmas-tree";
+import { HorizontalScroll } from "@/components/animations/horizontal-scroll";
 import { PinballExperience } from "@/components/pinball/pinball-experience-loader";
 
 export const metadata: Metadata = {
@@ -31,12 +32,16 @@ export default async function PlaygroundPage() {
           <ArrowDown className="size-4 motion-safe:animate-bounce" aria-hidden="true" />
         </a>
       </section>
-      <section id="pinball" className="container-page scroll-mt-24 pb-16">
+      <HorizontalScroll label="Playground">
+      <div>
+      <section id="pinball" className="container-page scroll-mt-24 pt-10 pb-16">
         <PinballExperience />
       </section>
-      <ScrollDown target="playground-gallery" label="Scroll down to the photo gallery" />
+      <div className="hs-hide"><ScrollDown target="playground-gallery" label="Scroll down to the photo gallery" /></div>
+      </div>
       <PlaygroundStack items={playgroundItems} />
       <ChristmasTree />
+      </HorizontalScroll>
       <ScrollDown target="vibe-check" label="Scroll down to the vibe check" />
       <VibeCheck />
     </>

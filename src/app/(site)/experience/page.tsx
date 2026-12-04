@@ -5,6 +5,7 @@ import { TextReveal } from "@/components/animations/text-reveal";
 import { ScrollReveal } from "@/components/animations/scroll-reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Button } from "@/components/ui/button";
+import { ExperienceBoxes } from "@/components/experience/experience-boxes";
 import { experienceEntries } from "@/data/experience";
 import { profile } from "@/data/profile";
 import { SessionList } from "@/components/experience/session-list";
@@ -39,6 +40,10 @@ export default function ExperiencePage() {
         />
       </section>
 
+      <ExperienceBoxes
+        entries={experienceEntries}
+        heading={<SectionHeading eyebrow="Overview" title="A record of where I've contributed" description="From founding a startup to leading creative and media teams, here's where I've put in the work." />}
+      >
       <section className="container-page section-y border-t border-border/60">
         <SectionHeading
           eyebrow="Overview"
@@ -117,11 +122,9 @@ export default function ExperiencePage() {
           ))}
         </div>
       </section>
+      </ExperienceBoxes>
 
-      <section className="container-page section-y border-t border-border/60">
-        <SectionHeading eyebrow="Participation" title="Attended sessions" description="Conferences, roadshows, and webinars — Certificates of Participation" className="mb-10" />
-        <SessionList />
-      </section>
+      <SessionList />
       <section className="container-page section-y border-t border-border/60">
         <SectionHeading eyebrow="Educational tour" title="Companies visited" description={`Learning journal · ${tourDates}`} className="mb-10" />
         <TourList />

@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
-const SoundContext = createContext<{ enabled: boolean; toggle: () => void; playNote: (frequency: number, click: boolean) => void }>({
+const SoundContext = createContext<{ enabled: boolean; toggle: () => void; playNote: (frequency: number, click: boolean) => void; playKey: (key: number, volume: number) => void }>({
   enabled: true,
   toggle: () => {},
   playNote: () => {},
+  playKey: () => {},
 });
 const SOUND_KEY = "katalyst-sound";
 const SOUND_EVENT = "katalyst-sound-change";
@@ -97,6 +98,39 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     } catch { /* Sound is optional on browsers without Web Audio. */ }
   }, []);
 
+  // A mechanical switch: a sharp click of filtered noise over a short, low "thock". Each key has its own pitch.
+  const playKey = useCallback((key: number, volume: number) => {
+    const context = audio.current;
+    if (!enabledRef.current || !context || context.state !== "running") return;
+    const now = context.currentTime;
+    const tune = 1 + (((key * 37) % 23) - 11) / 70;
+    const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.03), context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 4);
+    const noise = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const click = context.createGain();
+    noise.buffer = buffer;
+    filter.type = "bandpass";
+    filter.frequency.value = 2800 * tune;
+    filter.Q.value = 0.9;
+    click.gain.value = 0.35 * volume;
+    noise.connect(filter).connect(click).connect(context.destination);
+    noise.start(now);
+    const body = context.createOscillator();
+    const thock = context.createGain();
+    body.type = "triangle";
+    body.frequency.setValueAtTime(210 * tune, now);
+    body.frequency.exponentialRampToValueAtTime(90 * tune, now + 0.05);
+    thock.gain.setValueAtTime(0.14 * volume, now);
+    thock.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+    body.connect(thock).connect(context.destination);
+    body.start(now);
+    body.stop(now + 0.08);
+    noise.onended = () => { noise.disconnect(); filter.disconnect(); click.disconnect(); };
+    body.onended = () => { body.disconnect(); thock.disconnect(); };
+  }, []);
+
   const toggle = useCallback(() => {
     const next = !enabledRef.current;
     enabledRef.current = next;
@@ -112,14 +146,14 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     const target = (event: Event) => event.target instanceof Element ? event.target.closest(selector) : null;
     const hover = (event: PointerEvent) => {
       const element = target(event);
-      if (!element || element.matches(":disabled") || element.hasAttribute("data-sound-toggle") || (event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) return;
+      if (!element || element.matches(":disabled") || element.matches("[data-sound-toggle], [data-key-sound]") || (event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) return;
       if (performance.now() - lastHover.current < 70) return;
       lastHover.current = performance.now();
       void play(false);
     };
     const click = (event: MouseEvent) => {
       const element = target(event);
-      if (element && !element.matches(":disabled") && !element.hasAttribute("data-sound-toggle")) void play(true);
+      if (element && !element.matches(":disabled, [data-sound-toggle], [data-key-sound]")) void play(true);
     };
     document.addEventListener("pointerdown", unlock, true);
     document.addEventListener("keydown", unlock, true);
@@ -139,7 +173,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [enabled]);
 
   useEffect(() => () => { void audio.current?.close().catch(() => {}); }, []);
-  return <SoundContext.Provider value={{ enabled, toggle, playNote }}>{children}</SoundContext.Provider>;
+  return <SoundContext.Provider value={{ enabled, toggle, playNote, playKey }}>{children}</SoundContext.Provider>;
 }
 
 export function useSound() {

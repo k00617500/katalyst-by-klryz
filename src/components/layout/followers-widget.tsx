@@ -45,7 +45,7 @@ const tagColors = {
 
 function FollowerNameTag({ follower, className }: { follower: Follower; className?: string }) {
   return <span title={follower.username} className={cn(
-    "min-w-0 max-w-full truncate rounded px-2 py-0.5 font-medium",
+    "min-w-0 max-w-full min-w-0 break-words rounded px-2 py-0.5 font-medium",
     tagColors[follower.nameTag ?? "gray"],
     className,
   )}>{follower.username}</span>;

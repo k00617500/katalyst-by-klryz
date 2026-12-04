@@ -19,48 +19,44 @@ const KEYS = [
   { glyph: "star", cap: 0xf3f3ef, ink: "#1b1b1b" },
 ] as const;
 
-// Tipped far forward so each key's printed top almost faces the viewer and the legends read clearly.
+// Every key sits square to the viewer, tipped forward: the printed top faces front with an even skirt below.
 const BASE = [
-  { x: 1.12, y: 0.2, z: -0.2, lift: 0.0 },
-  { x: 1.06, y: -0.1, z: 0.08, lift: 0.3 },
-  { x: 1.14, y: 0.12, z: -0.06, lift: 0.02 },
-  { x: 1.08, y: -0.22, z: 0.18, lift: 0.22 },
+  { x: 1.06, lift: 0.0 },
+  { x: 1.06, lift: 0.12 },
+  { x: 1.06, lift: 0.0 },
+  { x: 1.06, lift: 0.12 },
 ];
 
 const SIZE = 1.5;
-const HEIGHT = 0.95;
+const HEIGHT = 0.96;
+const CORNER = 0.23; // softly rounded, still defined
 const SPACING = 1.66;
 
 function legend(glyph: string, ink: string) {
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
   const ctx = canvas.getContext("2d")!;
   if (glyph === "star") {
-    // A pixel-art outline star: drawn tiny, then scaled up without smoothing.
-    const tiny = document.createElement("canvas");
-    tiny.width = tiny.height = 24;
-    const t = tiny.getContext("2d")!;
-    t.strokeStyle = ink;
-    t.lineWidth = 2;
-    t.beginPath();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 38;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
     for (let k = 0; k < 10; k++) {
-      const radius = k % 2 ? 5.2 : 11.5;
+      const radius = k % 2 ? 104 : 224;
       const angle = -Math.PI / 2 + (k * Math.PI) / 5;
-      const x = 12 + Math.cos(angle) * radius;
-      const y = 13 + Math.sin(angle) * radius;
-      if (k) t.lineTo(x, y); else t.moveTo(x, y);
+      const x = size / 2 + Math.cos(angle) * radius;
+      const y = size / 2 + 22 + Math.sin(angle) * radius;
+      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
     }
-    t.closePath();
-    t.stroke();
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(tiny, 0, 0, size, size);
+    ctx.closePath();
+    ctx.stroke();
   } else {
     ctx.fillStyle = ink;
-    ctx.font = "800 235px 'DM Sans', Inter, system-ui, sans-serif";
+    ctx.font = "800 470px 'DM Sans', Inter, system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(glyph, size / 2, size / 2 + 18);
+    ctx.fillText(glyph, size / 2, size / 2 + 36);
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -69,11 +65,11 @@ function legend(glyph: string, ink: string) {
 }
 
 function keycapGeometry() {
-  const geometry = new RoundedBoxGeometry(SIZE, HEIGHT, SIZE, 8, 0.16);
+  const geometry = new RoundedBoxGeometry(SIZE, HEIGHT, SIZE, 10, CORNER);
   const positions = geometry.attributes.position;
   for (let i = 0; i < positions.count; i++) {
     const t = (positions.getY(i) + HEIGHT / 2) / HEIGHT; // 0 at the base, 1 at the top
-    const taper = 1 - 0.2 * t;
+    const taper = 1 - 0.24 * t; // flared base, narrower printed top
     positions.setX(i, positions.getX(i) * taper);
     positions.setZ(i, positions.getZ(i) * taper);
   }
@@ -102,11 +98,11 @@ export function createKeysScene(host: HTMLDivElement, onPress: (index: number) =
   scene.environmentIntensity = 0.65;
   room.dispose();
   pmrem.dispose();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x556b2f, 1.6));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x4a4a52, 1.3));
   const sun = new THREE.DirectionalLight(0xffffff, 3.2);
   sun.position.set(-3, 6, 7);
   scene.add(sun);
-  const rim = new THREE.PointLight(0xa3e635, 22);
+  const rim = new THREE.PointLight(0xffe2c4, 16);
   rim.position.set(4, 1, 3);
   scene.add(rim);
 
@@ -114,11 +110,24 @@ export function createKeysScene(host: HTMLDivElement, onPress: (index: number) =
   const row = new THREE.Group();
   scene.add(row);
 
-  const disposables: { dispose: () => void }[] = [geometry];
+  // A soft shadow under each key, so it reads as raised and ready to be pushed.
+  const blot = document.createElement("canvas");
+  blot.width = blot.height = 128;
+  const paint = blot.getContext("2d")!;
+  const fade = paint.createRadialGradient(64, 64, 0, 64, 64, 64);
+  fade.addColorStop(0, "rgba(0,0,0,0.13)");
+  fade.addColorStop(1, "rgba(0,0,0,0)");
+  paint.fillStyle = fade;
+  paint.fillRect(0, 0, 128, 128);
+  const shadowTexture = new THREE.CanvasTexture(blot);
+  const shadowGeometry = new THREE.PlaneGeometry(SIZE * 1.15, 0.55);
+  const shadowMaterial = new THREE.MeshBasicMaterial({ map: shadowTexture, transparent: true, depthWrite: false });
+
+  const disposables: { dispose: () => void }[] = [geometry, shadowTexture, shadowGeometry, shadowMaterial];
   const keys = KEYS.map((definition, index) => {
     const material = new THREE.MeshPhysicalMaterial({
       color: definition.cap,
-      roughness: index === 2 ? 0.28 : 0.34,
+      roughness: index === 2 ? 0.24 : 0.28,
       metalness: 0,
       clearcoat: 1,
       clearcoatRoughness: 0.16,
@@ -126,7 +135,7 @@ export function createKeysScene(host: HTMLDivElement, onPress: (index: number) =
     const cap = new THREE.Mesh(geometry, material);
     const texture = legend(definition.glyph, definition.ink);
     const printed = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.98, 0.98),
+      new THREE.PlaneGeometry(0.84, 0.84),
       new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false }),
     );
     printed.rotation.x = -Math.PI / 2;
@@ -135,6 +144,9 @@ export function createKeysScene(host: HTMLDivElement, onPress: (index: number) =
     group.add(cap, printed);
     group.position.x = (index - 1.5) * SPACING;
     row.add(group);
+    const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+    shadow.position.set(group.position.x, -1.02 + BASE[index].lift * 0.5, 0);
+    row.add(shadow);
     disposables.push(material, texture, printed.geometry, printed.material as THREE.Material);
     return { group, cap, hover: 0, depth: 0, velocity: 0 };
   });
@@ -194,7 +206,7 @@ export function createKeysScene(host: HTMLDivElement, onPress: (index: number) =
     camera.aspect = width / height;
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     // Frame the row tightly (about 7.8 units wide, 3.6 tall, with room for the tilt and the bounce).
-    const distance = Math.max(3.95 / (half * camera.aspect), 1.9 / half);
+    const distance = Math.max(3.95 / (half * camera.aspect), 2.15 / half);
     camera.position.set(0, 0.2, distance);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
@@ -235,8 +247,8 @@ export function createKeysScene(host: HTMLDivElement, onPress: (index: number) =
       key.group.position.y = base.lift + bob + drop + key.hover * 0.2 - key.depth * 0.38 + wave * 0.65;
       key.group.rotation.set(
         base.x - key.hover * 0.08 + key.depth * 0.1,
-        base.y + (reduced ? 0 : Math.sin(clock * 0.8 + i) * 0.05) + wave * 0.5,
-        base.z + (reduced ? 0 : Math.cos(clock * 0.9 + i * 2) * 0.03),
+        wave * 0.5,
+        0,
       );
       key.group.scale.setScalar(1 + key.hover * 0.05);
     });

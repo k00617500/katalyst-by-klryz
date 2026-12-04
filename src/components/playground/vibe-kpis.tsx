@@ -29,7 +29,7 @@ function Bar({ label, value, max, display, tone, note }: { label: string; value:
   const width = max > 0 ? Math.max(3, Math.round((value / max) * 100)) : 0;
   return (
     <li className="grid grid-cols-[minmax(0,7.5rem)_1fr_auto] items-center gap-3 text-sm sm:grid-cols-[9rem_1fr_auto]">
-      <span className="truncate text-left">{label}</span>
+      <span className="min-w-0 break-words text-left">{label}</span>
       <span className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
         <span className={`block h-full rounded-full transition-[width] duration-700 ${tone === "positive" ? "bg-brand" : tone === "negative" ? "bg-foreground/40" : "bg-brand-ink/60"}`} style={{ width: `${width}%` }} />
       </span>

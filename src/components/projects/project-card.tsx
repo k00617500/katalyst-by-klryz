@@ -38,7 +38,7 @@ export function ProjectCard({ project }: { project: Project }) {
           {project.technologies.slice(0, 4).map((tech) => (
             <span
               key={tech}
-              className="rounded-full border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+              className="rounded-md border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
             >
               {tech}
             </span>

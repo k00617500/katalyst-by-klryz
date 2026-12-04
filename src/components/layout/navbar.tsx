@@ -27,9 +27,9 @@ export function Navbar() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/60 bg-background/80 backdrop-blur-md">
+    <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md">
       <div className="mx-auto grid w-full max-w-[1400px] grid-cols-[1fr_auto] items-center justify-between px-3 min-[360px]:px-4 min-[500px]:flex min-[500px]:h-16 sm:px-6 md:h-20 md:px-10 lg:px-16">
-        <Logo className="justify-self-start whitespace-nowrap max-[360px]:[&>span:first-child]:text-base min-[500px]:shrink-0" />
+        <Logo className="justify-self-start whitespace-nowrap max-[360px]:[&>span>span:first-child]:text-base min-[500px]:shrink-0" />
 
         <nav className="hidden items-center gap-4 text-sm xl:flex 2xl:gap-7">
           {navigation.slice(1, -1).map((item) => (

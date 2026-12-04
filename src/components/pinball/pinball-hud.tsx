@@ -83,7 +83,7 @@ export function PinballHud({
 
       {hud.mission && (
         <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-lg bg-black/50 px-3 py-1.5 backdrop-blur-sm">
-          <span className="truncate text-[10px] text-white/70">{hud.mission.title}</span>
+          <span className="min-w-0 break-words text-[10px] text-white/70">{hud.mission.title}</span>
           <span className={cn("shrink-0 text-[10px]", hud.mission.state === "completed" ? "text-brand-ink" : "text-white/50")}>
             {hud.mission.state === "completed" ? "COMPLETE" : hud.mission.progress}
           </span>

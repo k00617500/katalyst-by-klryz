@@ -14,7 +14,7 @@ const introSlide = { slug: "intro", title: "Hello, I'm Meryll Klaryze", thumbnai
 const projectSlides = projects.map((project) => ({ ...project, href: `/projects/${project.slug}` }));
 type Mode = "scroll" | "paused" | "autoplay";
 
-export function ProjectCarousel({ showIntro = true, ariaLabel = "Project showcase", compact = false }: { showIntro?: boolean; ariaLabel?: string; compact?: boolean }) {
+export function ProjectCarousel({ showIntro = true, ariaLabel = "Project showcase" }: { showIntro?: boolean; ariaLabel?: string }) {
   const slides = showIntro ? [introSlide, ...projectSlides] : projectSlides;
   // Matching end cards let the track cross either boundary before resetting invisibly.
   const loopSlides = [slides[slides.length - 1], ...slides, slides[0]];
@@ -76,7 +76,7 @@ export function ProjectCarousel({ showIntro = true, ariaLabel = "Project showcas
   }, { scope: sectionRef });
 
   return (
-    <section ref={sectionRef} aria-label={ariaLabel} aria-roledescription="carousel" className={`showcase-carousel border-t border-border/60 py-12 md:py-16 ${compact ? "showcase-carousel--compact" : ""}`}
+    <section ref={sectionRef} aria-label={ariaLabel} aria-roledescription="carousel" className={`showcase-carousel border-t border-border/60 py-12 md:py-16`}
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
           event.preventDefault();
@@ -109,7 +109,7 @@ export function ProjectCarousel({ showIntro = true, ariaLabel = "Project showcas
                 <motion.div className="absolute inset-0" initial={false}
                   animate={{ x: reduced ? 0 : Math.max(-1, Math.min(1, slidePosition - position)) * 24 }}
                   transition={{ duration: instant || reduced ? 0 : 1, ease: [0.22, 1, 0.36, 1] }}>
-                  <Image src={slide.thumbnail} alt={slide.title} fill sizes={compact ? "(min-width: 1000px) 680px, 84vw" : "(min-width: 1060px) 760px, 84vw"} className="object-contain" />
+                  <Image src={slide.thumbnail} alt={slide.title} fill sizes="(min-width: 1060px) 760px, 84vw" className="object-contain" />
                 </motion.div>
               );
               return (
