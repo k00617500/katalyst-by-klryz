@@ -2,8 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 
-// Desktop web only: a mouse or trackpad on a wide screen. Phones and tablets keep their normal vertical scroll.
-export const DESKTOP_QUERY = "(min-width: 1024px) and (hover: hover) and (pointer: fine)";
+// Desktops and tablets get the sideways-scrolling layout. Phones, in portrait or landscape (too narrow or too short),
+// keep their normal vertical scroll.
+export const DESKTOP_QUERY = "(min-width: 1024px) and (hover: hover) and (pointer: fine), (min-width: 700px) and (min-height: 600px)";
 
 function subscribe(listener: () => void) {
   const media = window.matchMedia(DESKTOP_QUERY);

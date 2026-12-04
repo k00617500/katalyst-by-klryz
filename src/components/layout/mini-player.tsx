@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import Image from "next/image";
-import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion } from "motion/react";
 import { ChevronRight, Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { useMusic } from "@/components/providers/music-provider";
 
@@ -41,6 +41,18 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
   // Where the navbar's music slot is, as an offset from the player's bottom-right resting corner.
   const [home, setHome] = useState<{ x: number; y: number } | null>(null);
   const dragged = useRef(false);
+  // Phones and tablets: while the bubble is dragged, an X circle waits at the bottom centre; dropping on it closes.
+  const [target, setTarget] = useState<"hidden" | "shown" | "over">("hidden");
+  const playerRef = useRef<HTMLDivElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const overTarget = () => {
+    const rect = playerRef.current?.getBoundingClientRect();
+    if (!rect) return false;
+    const dx = rect.left + rect.width / 2 - document.documentElement.clientWidth / 2;
+    const dy = rect.top + rect.height / 2 - (window.innerHeight - 50);
+    return Math.hypot(dx, dy) < 76;
+  };
 
   useEffect(() => {
     const fit = () => {
@@ -81,7 +93,15 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
   const transition = reduced ? { duration: 0 } : SPRING;
 
   return (
+    <>
+    {target !== "hidden" && (
+      <div aria-hidden="true" className="mini-dismiss" data-over={target === "over" || undefined}>
+        <X />
+      </div>
+    )}
     <motion.div
+      ref={playerRef}
+      onPointerDown={(event) => { if (collapsed) { dragged.current = false; dragControls.start(event); } }}
       role="region"
       aria-label="Now playing"
       inert={!visible}
@@ -91,8 +111,16 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
       dragMomentum={false}
       dragConstraints={collapsed ? bounds : { left: 0, right: 0 }}
       dragElastic={collapsed ? 0.08 : { left: 0.25, right: 0.5 }}
-      onDragStart={() => { dragged.current = true; }}
+      onDragStart={() => {
+        dragged.current = true;
+        if (collapsed && window.matchMedia("(pointer: coarse), (max-width: 1023px)").matches) setTarget("shown");
+      }}
+      onDrag={() => { if (target !== "hidden") setTarget(overTarget() ? "over" : "shown"); }}
       onDragEnd={(_, info) => {
+        if (target !== "hidden") {
+          setTarget("hidden");
+          if (overTarget()) { dismissPlayer(); x.set(0); y.set(0); return; }
+        }
         // Expanded, the card only swipes aside to collapse; it always rests in the bottom-right corner.
         if (!collapsed && (info.offset.x > 50 || info.velocity.x > 450)) updateCollapsed(true);
       }}
@@ -112,7 +140,7 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
       }}
             transition={transition}
       className="group fixed bottom-4 z-[60] overflow-hidden rounded-xl border border-white/30 bg-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-[1.8] backdrop-brightness-110 dark:border-white/15 dark:bg-white/[0.06]"
-      style={{ pointerEvents: visible ? "auto" : "none" }}
+      style={{ x, y, pointerEvents: visible ? "auto" : "none", touchAction: collapsed ? "none" : undefined }}
     >
       {collapsed && (
         <button
@@ -139,7 +167,7 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
             whileTap={{ scale: 0.94 }}
             className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-muted"
             style={{ touchAction: "none" }}
-            onPointerDown={(event) => { dragged.current = false; if (collapsed) dragControls.start(event); }}
+            onPointerDown={() => { dragged.current = false; }}
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={song.cover || song.id} className="absolute inset-0" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
@@ -212,5 +240,6 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
         </motion.div>
       </div>
     </motion.div>
+    </>
   );
 }

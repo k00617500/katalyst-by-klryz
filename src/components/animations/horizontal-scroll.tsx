@@ -25,7 +25,7 @@ function scrollsInside(target: EventTarget | null, delta: number, stop: HTMLElem
 }
 
 /**
- * On desktop the children become full-screen panels: the block sticks under the header and each wheel step
+ * On desktop and tablet the children become full-screen panels: the block sticks under the header and each wheel step
  * swipes to the next (down) or previous (up) panel. Everywhere else the children flow as usual — the wrappers
  * are `display: contents`, so switching never remounts them.
  */
@@ -172,6 +172,45 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
       if (at >= 0 && at !== current()) go(at);
     };
 
+    // Touch screens: a sideways swipe turns one panel, and an up or down swipe settles on a panel once it stops.
+    let touch: { x: number; y: number; scroll: number; own: boolean } | null = null;
+    let from: number | null = null;
+    let settleTimer = 0;
+    const settle = () => {
+      window.clearTimeout(settleTimer);
+      if (from === null || touch) return;
+      settleTimer = window.setTimeout(() => {
+        const began = from;
+        from = null;
+        const y = window.scrollY;
+        if (began === null || target !== null || y <= start() + 2 || y >= end() - 2) return;
+        const position = (y - start()) / step;
+        go(y > began ? Math.ceil(position - 0.12) : Math.floor(position + 0.12));
+      }, 140);
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      window.clearTimeout(settleTimer);
+      cancelAnimationFrame(animation);
+      target = null;
+      const { clientX: x, clientY: y } = event.touches[0];
+      // Things that are swiped or dragged themselves keep their own gesture.
+      const own = event.target instanceof Element && !!event.target.closest('input, textarea, select, canvas, [role="slider"], [role="dialog"], .deck, .project-slider, .showcase-carousel, .pb-arcade');
+      touch = { x, y, scroll: window.scrollY, own };
+      from = window.scrollY;
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      const began = touch;
+      touch = null;
+      if (!began) return;
+      const dx = event.changedTouches[0].clientX - began.x;
+      const dy = event.changedTouches[0].clientY - began.y;
+      const pinned = began.scroll >= start() - 2 && began.scroll <= end() + 2;
+      if (pinned && !began.own && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        from = null;
+        go(Math.round((began.scroll - start()) / step) + (dx < 0 ? 1 : -1));
+      } else settle();
+    };
+
     outer.dataset.horizontal = "true";
     layout();
     const resize = new ResizeObserver(relayout);
@@ -181,6 +220,10 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
     mutations.observe(track, { childList: true, subtree: true });
     window.addEventListener("resize", relayout);
     window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("scroll", settle, { passive: true });
+    outer.addEventListener("touchstart", onTouchStart, { passive: true });
+    outer.addEventListener("touchend", onTouchEnd, { passive: true });
+    outer.addEventListener("touchcancel", onTouchEnd, { passive: true });
     // On document so this runs before the page-wide smooth scrolling on window.
     document.addEventListener("wheel", onWheel, { passive: false });
     window.addEventListener("keydown", onKey);
@@ -198,6 +241,11 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
       mutations.disconnect();
       window.removeEventListener("resize", relayout);
       window.removeEventListener("scroll", schedule);
+      window.removeEventListener("scroll", settle);
+      window.clearTimeout(settleTimer);
+      outer.removeEventListener("touchstart", onTouchStart);
+      outer.removeEventListener("touchend", onTouchEnd);
+      outer.removeEventListener("touchcancel", onTouchEnd);
       document.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onClick);
