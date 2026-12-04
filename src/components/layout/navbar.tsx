@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, ArrowUpRight } from "lucide-react";
+import { Menu, ArrowUpRight, FileDown } from "lucide-react";
 import { navigation } from "@/data/navigation";
 import { track } from "@/lib/analytics/track";
 import { Button } from "@/components/ui/button";
@@ -56,10 +56,10 @@ export function Navbar() {
           <div className="flex items-center justify-end gap-1 pb-2 min-[500px]:contents">
             <SoundToggle />
             <ThemeToggle />
-            <Button asChild size="sm" variant="outline" className="hidden rounded-full xl:inline-flex">
-              <Link href="/resume/PolaronMKA_Resume.pdf" target="_blank" onClick={() => track("resume_download")}>
-                Resume
-              </Link>
+            <Button asChild size="icon" variant="outline" className="hidden rounded-full xl:inline-flex">
+              <a href="/resume/PolaronMKA_Resume.pdf" download aria-label="Download résumé" title="Download résumé" onClick={() => track("resume_download")}>
+                <FileDown className="size-4" />
+              </a>
             </Button>
             <Button asChild size="sm" className="hidden rounded-full xl:inline-flex">
               <Link href="/contact">
