@@ -56,7 +56,7 @@ export function Navbar() {
           <div className="flex items-center justify-end gap-1 pb-2 min-[500px]:contents">
             <SoundToggle />
             <ThemeToggle />
-            <Button asChild size="icon" variant="outline" className="hidden rounded-full xl:inline-flex">
+            <Button asChild size="icon" variant="ghost" className="hidden rounded-full xl:inline-flex">
               <a href="/resume/PolaronMKA_Resume.pdf" download aria-label="Download résumé" title="Download résumé" onClick={() => track("resume_download")}>
                 <FileDown className="size-4" />
               </a>
