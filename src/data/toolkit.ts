@@ -23,7 +23,7 @@ import {
   SiLucide,
   SiShadcnui,
   SiLeaflet,
-  SiPostgresql, SiGithub, SiClaude, SiGithubcopilot, SiOllama, SiHuggingface, SiGit, SiClickup, SiNotion,
+  SiPostgresql, SiGithub, SiClaude, SiGithubcopilot, SiOllama, SiHuggingface, SiGit, SiClickup, SiNotion, SiCapacitor,
 } from "react-icons/si";
 
 export interface ToolkitItem {
@@ -65,4 +65,5 @@ export const toolkitItems: ToolkitItem[] = [
   { name: "Notion", icon: SiNotion, color: "adaptive" },
   { name: "Adobe Photoshop", icon: TbBrandAdobePhotoshop, color: "#31A8FF" },
   { name: "Adobe Lightroom", icon: BrandAdobeLightroom, color: "#31A8FF" },
+  { name: "Capacitor", icon: SiCapacitor, color: "#119EFF" },
 ];
