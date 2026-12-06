@@ -15,17 +15,17 @@ const ICONS: Record<string, { icon: LucideIcon; motion: string }> = {
 };
 
 /**
- * A navigation link with a hover icon animation. `placement="above"` pops the icon over the label (header);
+ * A navigation link with a hover icon animation. `"reserved"` keeps room beside the label for the icon so neighbouring links never move (header); `"above"` pops it over the label;
  * `"beside"` pops it next to the label (footer and the mobile menu).
  */
-export function NavLinkFx({ href, label, placement, className, ...rest }: { href: string; label: string; placement: "above" | "beside"; className?: string } & Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">) {
+export function NavLinkFx({ href, label, placement, className, ...rest }: { href: string; label: string; placement: "above" | "beside" | "reserved"; className?: string } & Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">) {
   const entry = ICONS[href];
   const Icon = entry?.icon;
   return (
-    <Link href={href} className={cn("nav-fx group/nav relative inline-flex items-center", className)} {...rest}>
+    <Link href={href} className={cn("nav-fx group/nav relative inline-flex items-center", placement === "reserved" && "pr-[1.2rem]", className)} {...rest}>
       {label}
       {Icon && (
-        <span aria-hidden data-motion={entry.motion} className={cn("nav-fx-icon pointer-events-none absolute text-brand-ink", placement === "above" ? "-top-4 inset-x-0 flex justify-center" : "inset-y-0 left-full ml-2 flex items-center")}>
+        <span aria-hidden data-motion={entry.motion} className={cn("nav-fx-icon pointer-events-none absolute text-brand-ink", placement === "above" ? "-top-4 inset-x-0 flex justify-center" : placement === "reserved" ? "inset-y-0 right-0 flex items-center" : "inset-y-0 left-full ml-2 flex items-center")}>
           <Icon className="size-3.5" strokeWidth={2.25} />
         </span>
       )}
