@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Plus, UserRound } from "lucide-react";
 import { headerCounterIcon, headerCounterPill } from "@/components/layout/header-counter-styles";
+import { MemojiWave } from "@/components/ui/memoji-wave";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -190,7 +191,7 @@ export function FollowersWidget() {
         setOpen(next);
         if (!next) { setConfirmUnfollow(false); setUnfollowError(""); }
       }}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[40rem] sm:p-6">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[25rem] sm:min-h-[34rem] sm:p-6">
           {confirmUnfollow ? (
             <>
               <DialogHeader>
@@ -204,8 +205,9 @@ export function FollowersWidget() {
               </div>
             </>
           ) : <>
-          <DialogHeader>
-            <DialogTitle>Followers</DialogTitle>
+          <DialogHeader className="items-center text-center">
+            <MemojiWave className="-mt-2 w-28" />
+            <DialogTitle className="text-lg">Followers</DialogTitle>
             <DialogDescription>
               {self
                 ? "You're already following this site on this device."
@@ -240,7 +242,7 @@ export function FollowersWidget() {
                   <fieldset className="space-y-2" disabled={busy}>
                     <legend className="text-sm font-medium">How should I address you?</legend>
                     <p className="text-xs text-muted-foreground">Select the option that best represents you. This question is optional. Your choice sets your public name-tag color, and can&apos;t be changed once saved.</p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2">
                       {nameTagOptions.map(({ label, value }) => (
                         <label key={label} className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-2 py-2 text-xs">
                           <input type="radio" name={`name-tag-${channelId}`} checked={nameTag === value} onChange={() => setNameTag(value)} />
@@ -289,7 +291,7 @@ export function FollowersWidget() {
               <fieldset className="space-y-2" disabled={busy}>
                 <legend className="text-sm font-medium">How should I address you?</legend>
                 <p className="text-xs text-muted-foreground">Select the option that best represents you. This question is optional.</p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2">
                   {nameTagOptions.map(({ label, value }) => (
                     <label key={label} className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-2 py-2 text-xs">
                       <input type="radio" name={`name-tag-${channelId}`} checked={nameTag === value} onChange={() => setNameTag(value)} />

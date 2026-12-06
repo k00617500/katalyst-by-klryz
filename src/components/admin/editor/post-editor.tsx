@@ -33,6 +33,8 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { EditorToolbar } from "@/components/admin/editor/editor-toolbar";
 import { MediaPickerDialog } from "@/components/admin/editor/media-picker-dialog";
 import { getPublicMediaUrl } from "@/lib/cms/media-url";
+import { COVER_COLORS, coverColorFor } from "@/lib/journal-cover";
+import { BookSpine, CoverPaper } from "@/components/journal/book-visuals";
 import { slugify } from "@/lib/cms/slug";
 import {
   checkSlugAvailability,
@@ -82,6 +84,7 @@ export function PostEditor({
   const [tagIds, setTagIds] = useState<string[]>(post?.tags.map((t) => t.id) ?? []);
   const [coverImage, setCoverImage] = useState(post?.cover_image ?? "");
   const [coverImageAlt, setCoverImageAlt] = useState(post?.cover_image_alt ?? "");
+  const [coverColor, setCoverColor] = useState(post?.cover_color ?? "");
   const [seoTitle, setSeoTitle] = useState(post?.seo_title ?? "");
   const [seoDescription, setSeoDescription] = useState(post?.seo_description ?? "");
   const [socialImage, setSocialImage] = useState(post?.social_image ?? "");
@@ -136,6 +139,7 @@ export function PostEditor({
     formData.set("content", JSON.stringify(editor?.getJSON() ?? {}));
     formData.set("coverImage", coverImage);
     formData.set("coverImageAlt", coverImageAlt);
+    formData.set("coverColor", coverColor);
     formData.set("categoryId", categoryId);
     formData.set("seoTitle", seoTitle);
     formData.set("seoDescription", seoDescription);
@@ -167,7 +171,7 @@ export function PostEditor({
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, slug, excerpt, categoryId, tagIds, coverImage, coverImageAlt, seoTitle, seoDescription, socialImage, dirty, post?.id]);
+  }, [title, slug, excerpt, categoryId, tagIds, coverImage, coverImageAlt, coverColor, seoTitle, seoDescription, socialImage, dirty, post?.id]);
 
   useEffect(() => {
     if (!editor) return;
@@ -371,6 +375,20 @@ export function PostEditor({
                 }}
               />
             )}
+          </section>
+
+          <section className="space-y-3">
+            <Label>Book cover &amp; spine</Label>
+            <p className="text-xs text-muted-foreground">How this journal looks in the library: its spine in list view and its folder cover in grid view. The cover is plain white paper with the title unless a featured image is set.</p>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cover colour">
+              <button type="button" role="radio" aria-checked={!coverColor} onClick={() => { setCoverColor(""); setDirty(true); }} className={`rounded-full border px-3 py-1 text-xs ${!coverColor ? "border-foreground bg-accent" : "border-border"}`}>Auto</button>
+              {COVER_COLORS.map((color) => (
+                <button key={color.id} type="button" role="radio" aria-checked={coverColor === color.id} aria-label={color.label} title={color.label} onClick={() => { setCoverColor(color.id); setDirty(true); }} className={`size-7 rounded-full border-2 transition-transform hover:scale-110 ${coverColor === color.id ? "border-foreground" : "border-transparent"}`} style={{ background: color.bg }} />
+              ))}
+            </div>
+            <BookSpine book={{ slug: slug || "preview", title: title || "Untitled", author: "Meryll Klaryze", date: new Date().toISOString().slice(0, 10), coverColor: coverColor || null }} className="!h-12" />
+            <CoverPaper book={{ slug: slug || "preview", title: title || "untitled", coverImage: coverImage || undefined, coverColor: coverColor || null }} className="aspect-[4/3] w-full" />
+            {!coverColor && <p className="text-xs text-muted-foreground">Auto picks {coverColorFor(slug || "preview").label.toLowerCase()} for this journal.</p>}
           </section>
 
           <section className="space-y-2">

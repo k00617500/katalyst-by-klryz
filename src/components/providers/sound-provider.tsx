@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
-const SoundContext = createContext<{ enabled: boolean; toggle: () => void; playNote: (frequency: number, click: boolean) => void; playKey: (key: number, volume: number) => void }>({
+const SoundContext = createContext<{ enabled: boolean; toggle: () => void; playNote: (frequency: number, click: boolean) => void; playKey: (key: number, volume: number, deep?: boolean) => void }>({
   enabled: true,
   toggle: () => {},
   playNote: () => {},
@@ -12,6 +12,11 @@ const SoundContext = createContext<{ enabled: boolean; toggle: () => void; playN
 const SOUND_KEY = "katalyst-sound";
 const SOUND_EVENT = "katalyst-sound-change";
 let memoryPreference = true;
+
+// A stable pseudo-random number in [0, 1) for a given key id.
+const seeded = (seed: number) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const hashCode = (code: string) => { let h = 7; for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) % 9973; return h; };
+const TEXT_FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]), textarea, [contenteditable="true"], [contenteditable=""]';
 
 function getPreference() {
   try { return localStorage.getItem(SOUND_KEY) !== "muted"; }
@@ -32,6 +37,8 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   const audio = useRef<AudioContext | null>(null);
   const enabledRef = useRef(true);
   const lastHover = useRef(0);
+  const noise = useRef<AudioBuffer | null>(null);
+  const lastKey = useRef(0);
 
   // Browsers unlock audio inside a user gesture, including a click on empty space.
   const unlock = useCallback(() => {
@@ -98,38 +105,105 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     } catch { /* Sound is optional on browsers without Web Audio. */ }
   }, []);
 
-  // A mechanical switch: a sharp click of filtered noise over a short, low "thock". Each key has its own pitch.
-  const playKey = useCallback((key: number, volume: number) => {
+  const running = useCallback(() => {
     const context = audio.current;
-    if (!enabledRef.current || !context || context.state !== "running") return;
-    const now = context.currentTime;
-    const tune = 1 + (((key * 37) % 23) - 11) / 70;
-    const buffer = context.createBuffer(1, Math.ceil(context.sampleRate * 0.03), context.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / data.length, 4);
-    const noise = context.createBufferSource();
-    const filter = context.createBiquadFilter();
-    const click = context.createGain();
-    noise.buffer = buffer;
-    filter.type = "bandpass";
-    filter.frequency.value = 2800 * tune;
-    filter.Q.value = 0.9;
-    click.gain.value = 0.35 * volume;
-    noise.connect(filter).connect(click).connect(context.destination);
-    noise.start(now);
-    const body = context.createOscillator();
-    const thock = context.createGain();
-    body.type = "triangle";
-    body.frequency.setValueAtTime(210 * tune, now);
-    body.frequency.exponentialRampToValueAtTime(90 * tune, now + 0.05);
-    thock.gain.setValueAtTime(0.14 * volume, now);
-    thock.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-    body.connect(thock).connect(context.destination);
-    body.start(now);
-    body.stop(now + 0.08);
-    noise.onended = () => { noise.disconnect(); filter.disconnect(); click.disconnect(); };
-    body.onended = () => { body.disconnect(); thock.disconnect(); };
+    return enabledRef.current && context && context.state === "running" ? context : null;
   }, []);
+
+  const noiseBuffer = useCallback((context: AudioContext) => {
+    if (!noise.current || noise.current.sampleRate !== context.sampleRate) {
+      const buffer = context.createBuffer(1, Math.floor(context.sampleRate * 0.3), context.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      noise.current = buffer;
+    }
+    return noise.current;
+  }, []);
+
+  /** A short burst of filtered noise: the building block of clicks, ticks and swishes. */
+  const burst = useCallback((context: AudioContext, at: number, { freq, to, q = 1, type = "bandpass", gain, attack = 0.002, duration }: { freq: number; to?: number; q?: number; type?: BiquadFilterType; gain: number; attack?: number; duration: number }) => {
+    const source = context.createBufferSource();
+    const filter = context.createBiquadFilter();
+    const envelope = context.createGain();
+    source.buffer = noiseBuffer(context);
+    filter.type = type;
+    filter.Q.value = q;
+    filter.frequency.setValueAtTime(freq, at);
+    if (to) filter.frequency.exponentialRampToValueAtTime(to, at + duration);
+    envelope.gain.setValueAtTime(0.0001, at);
+    envelope.gain.linearRampToValueAtTime(gain, at + attack);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    source.connect(filter).connect(envelope).connect(context.destination);
+    source.start(at, Math.random() * 0.15, duration + 0.02);
+    source.onended = () => { source.disconnect(); filter.disconnect(); envelope.disconnect(); };
+  }, [noiseBuffer]);
+
+  const thock = useCallback((context: AudioContext, at: number, freq: number, gain: number, decay: number) => {
+    const body = context.createOscillator();
+    const envelope = context.createGain();
+    body.type = "sine";
+    body.frequency.setValueAtTime(freq, at);
+    body.frequency.exponentialRampToValueAtTime(freq * 0.45, at + decay);
+    envelope.gain.setValueAtTime(gain, at);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+    body.connect(envelope).connect(context.destination);
+    body.start(at);
+    body.stop(at + decay + 0.01);
+    body.onended = () => { body.disconnect(); envelope.disconnect(); };
+  }, []);
+
+  // A mechanical switch. Every key id maps to its own switch: linear "thock", tactile "bump" or clicky "blue",
+  // each with its own pitch, brightness and decay — so no two keys sound the same. A softer release follows.
+  const playKey = useCallback((key: number, volume: number, deep = false) => {
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    const r1 = seeded(key), r2 = seeded(key + 101), r3 = seeded(key + 202);
+    const kind = deep ? 3 : Math.floor(r1 * 3);
+    const tune = 0.8 + r2 * 0.45;
+    const level = Math.min(1, Math.max(0.05, volume));
+    if (kind === 3) { // stabilised keys (space, enter, backspace): a lower, rounder clack
+      burst(context, now, { freq: 1500 * tune, q: 0.7, gain: 0.22 * level, duration: 0.03 });
+      thock(context, now, 150 * tune, 0.3 * level, 0.11);
+      burst(context, now + 0.045, { freq: 900 * tune, q: 1.2, gain: 0.07 * level, duration: 0.04 });
+    } else if (kind === 2) { // clicky
+      burst(context, now, { freq: 3800 * tune, q: 2.2, gain: 0.34 * level, duration: 0.022 });
+      burst(context, now + 0.006, { freq: 5400 * tune, q: 3, gain: 0.14 * level, duration: 0.016 });
+      thock(context, now, 240 * tune, 0.16 * level, 0.055);
+    } else if (kind === 1) { // tactile
+      burst(context, now, { freq: 2600 * tune, q: 1.1, gain: 0.26 * level, duration: 0.03 });
+      thock(context, now + 0.004, 200 * tune, 0.22 * level, 0.075);
+    } else { // linear
+      burst(context, now, { freq: 1900 * tune, q: 0.8, gain: 0.2 * level, duration: 0.028 });
+      thock(context, now, 170 * tune, 0.3 * level, 0.09);
+    }
+    // key release: a quick, quiet upstroke
+    burst(context, now + 0.07 + r3 * 0.02, { freq: 3200 * tune, q: 1.4, gain: 0.07 * level, duration: 0.014 });
+  }, [running, burst, thock]);
+
+  const playTick = useCallback((volume: number) => {
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    burst(context, now, { freq: 4200, q: 1.8, gain: 0.05 * volume, duration: 0.014 });
+    thock(context, now, 700, 0.018 * volume, 0.02);
+  }, [running, burst, thock]);
+
+  const playScroll = useCallback((direction: 1 | -1) => {
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    burst(context, now, { freq: direction > 0 ? 1500 : 2400, q: 1.3, gain: 0.05, duration: 0.026 });
+    thock(context, now, direction > 0 ? 260 : 340, 0.035, 0.035);
+  }, [running, burst, thock]);
+
+  const playSwipe = useCallback((direction: 1 | -1) => {
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    burst(context, now, { freq: direction > 0 ? 500 : 3200, to: direction > 0 ? 3200 : 500, q: 0.9, gain: 0.09, attack: 0.05, duration: 0.2 });
+    burst(context, now + 0.01, { freq: 6000, type: "highpass", q: 0.5, gain: 0.025, attack: 0.06, duration: 0.18 });
+  }, [running, burst]);
 
   const toggle = useCallback(() => {
     const next = !enabledRef.current;
@@ -142,30 +216,96 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [play, unlock]);
 
   useEffect(() => {
-    const selector = 'a, button, input, select, textarea, [role="button"]';
+    const selector = 'a, button, input, select, textarea, label, summary, [role="button"], [role="tab"], [data-hover-sound]';
     const target = (event: Event) => event.target instanceof Element ? event.target.closest(selector) : null;
     const hover = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
       const element = target(event);
       if (!element || element.matches(":disabled") || element.matches("[data-sound-toggle], [data-key-sound]") || (event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) return;
-      if (performance.now() - lastHover.current < 70) return;
+      if (performance.now() - lastHover.current < 60) return;
       lastHover.current = performance.now();
-      void play(false);
+      playTick(0.9);
     };
     const click = (event: MouseEvent) => {
       const element = target(event);
       if (element && !element.matches(":disabled, [data-sound-toggle], [data-key-sound]")) void play(true);
     };
+
+    // Typing in any text field sounds like a mechanical keyboard, one switch per key.
+    const typing = (event: KeyboardEvent) => {
+      if (!(event.target instanceof Element) || !event.target.matches(TEXT_FIELD) || event.target.closest("[data-key-sound]")) return;
+      if (["Shift", "Control", "Alt", "Meta", "CapsLock", "Dead", "Process"].includes(event.key)) return;
+      const now = performance.now();
+      if (now - lastKey.current < 18) return;
+      lastKey.current = now;
+      playKey(hashCode(event.code || event.key), event.repeat ? 0.55 : 0.85, ["Space", "Enter", "Backspace", "Tab", "NumpadEnter"].includes(event.code));
+    };
+
+    // Every scroll — wheel, touch, keyboard, drag — ticks once per stretch of travel; down is lower than up.
+    const scrollPos = new WeakMap<object, { x: number; y: number }>();
+    let travelY = 0, travelX = 0, lastScrollSound = 0, lastSwipe = 0;
+    const scroll = (event: Event) => {
+      const node = event.target;
+      const element = node instanceof Element ? node : null;
+      const x = element ? element.scrollLeft : window.scrollX;
+      const y = element ? element.scrollTop : window.scrollY;
+      const key = element ?? window;
+      const previous = scrollPos.get(key);
+      scrollPos.set(key, { x, y });
+      if (!previous) return;
+      travelY += y - previous.y;
+      travelX += x - previous.x;
+      const now = performance.now();
+      if (Math.abs(travelX) > 140 && now - lastSwipe > 220) {
+        playSwipe(travelX > 0 ? 1 : -1);
+        lastSwipe = now; travelX = 0;
+      }
+      if (Math.abs(travelY) > 90 && now - lastScrollSound > 70) {
+        playScroll(travelY > 0 ? 1 : -1);
+        lastScrollSound = now; travelY = 0;
+      }
+      if (Math.abs(travelY) > 600) travelY = 0;
+    };
+
+    // A horizontal swipe or drag (touch or mouse) whooshes in the direction it travels.
+    let start: { x: number; y: number; time: number } | null = null;
+    let last = { x: 0, y: 0 };
+    const down = (event: PointerEvent) => { start = { x: event.clientX, y: event.clientY, time: performance.now() }; last = { x: event.clientX, y: event.clientY }; };
+    const move = (event: PointerEvent) => { if (start) last = { x: event.clientX, y: event.clientY }; };
+    const up = () => {
+      if (!start) return;
+      const dx = last.x - start.x, dy = last.y - start.y;
+      const now = performance.now();
+      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && now - start.time < 900 && now - lastSwipe > 220) {
+        playSwipe(dx < 0 ? 1 : -1);
+        lastSwipe = now;
+      }
+      start = null;
+    };
+
     document.addEventListener("pointerdown", unlock, true);
     document.addEventListener("keydown", unlock, true);
     document.addEventListener("pointerover", hover);
     document.addEventListener("click", click, true);
+    document.addEventListener("keydown", typing, true);
+    document.addEventListener("scroll", scroll, { capture: true, passive: true });
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("pointermove", move, { capture: true, passive: true });
+    document.addEventListener("pointerup", up, true);
+    document.addEventListener("pointercancel", up, true);
     return () => {
       document.removeEventListener("pointerdown", unlock, true);
       document.removeEventListener("keydown", unlock, true);
       document.removeEventListener("pointerover", hover);
       document.removeEventListener("click", click, true);
+      document.removeEventListener("keydown", typing, true);
+      document.removeEventListener("scroll", scroll, true);
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("pointermove", move, true);
+      document.removeEventListener("pointerup", up, true);
+      document.removeEventListener("pointercancel", up, true);
     };
-  }, [play, unlock]);
+  }, [play, playKey, playTick, playScroll, playSwipe, unlock]);
 
   useEffect(() => {
     enabledRef.current = enabled;

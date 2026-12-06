@@ -22,6 +22,10 @@ interface RawPostRow extends Omit<PostRow, never> {
   tags: { tag: { id: string; name: string; slug: string } | null }[] | null;
 }
 
+function isMissingColumn(error: { code?: string; message?: string }) {
+  return error.code === "42703" || error.code === "PGRST204" || /cover_color/.test(error.message ?? "");
+}
+
 function normalizePost(row: RawPostRow): PostWithRelations {
   return {
     ...row,
@@ -83,6 +87,7 @@ export interface PostInput {
   content: Record<string, unknown>;
   cover_image?: string | null;
   cover_image_alt?: string | null;
+  cover_color?: string | null;
   category_id?: string | null;
   seo_title?: string | null;
   seo_description?: string | null;
@@ -92,9 +97,7 @@ export interface PostInput {
 
 export async function createDraftPost(input: PostInput, authorId: string): Promise<PostWithRelations> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("posts")
-    .insert({
+  const row: Record<string, unknown> = {
       title: input.title,
       slug: input.slug,
       excerpt: input.excerpt ?? null,
@@ -107,11 +110,12 @@ export async function createDraftPost(input: PostInput, authorId: string): Promi
       social_image: input.social_image ?? null,
       author_id: authorId,
       status: "draft",
-    })
-    .select(POST_SELECT)
-    .single();
+  };
+  let { data, error } = await supabase.from("posts").insert(input.cover_color ? { ...row, cover_color: input.cover_color } : row).select(POST_SELECT).single();
+  // The cover_color column comes from migration 0013; until it is applied, save without it.
+  if (error && isMissingColumn(error) && input.cover_color) ({ data, error } = await supabase.from("posts").insert(row).select(POST_SELECT).single());
 
-  if (error) throw error;
+  if (error || !data) throw error;
 
   if (input.tagIds?.length) {
     await setPostTags(data.id, input.tagIds);
@@ -124,14 +128,14 @@ export async function updatePost(id: string, input: Partial<PostInput>): Promise
   const supabase = await createClient();
   const { tagIds, ...fields } = input;
 
-  const { data, error } = await supabase
-    .from("posts")
-    .update(fields)
-    .eq("id", id)
-    .select(POST_SELECT)
-    .single();
+  let { data, error } = await supabase.from("posts").update(fields).eq("id", id).select(POST_SELECT).single();
+  if (error && isMissingColumn(error) && "cover_color" in fields) {
+    const { cover_color: _ignored, ...rest } = fields;
+    void _ignored;
+    ({ data, error } = await supabase.from("posts").update(rest).eq("id", id).select(POST_SELECT).single());
+  }
 
-  if (error) throw error;
+  if (error || !data) throw error;
 
   if (tagIds !== undefined) {
     await setPostTags(id, tagIds);

@@ -27,14 +27,14 @@ export default async function JournalPage({
 
   const articles = posts.map((post) => ({
     slug: post.slug,
-    frontmatter: {
-      title: post.title,
-      // JournalArticles appends "T00:00:00" to this, so it needs a bare date, not a full ISO timestamp.
-      date: (post.published_at ?? post.created_at).slice(0, 10),
-      category: post.category?.name ?? "",
-      excerpt: post.excerpt ?? "",
-      coverImage: post.cover_image ?? undefined,
-    },
+    title: post.title,
+    // JournalArticles formats this as a bare date, not a full ISO timestamp.
+    date: (post.published_at ?? post.created_at).slice(0, 10),
+    category: post.category?.name ?? "",
+    excerpt: post.excerpt ?? "",
+    author: post.author?.display_name ?? "Meryll Klaryze",
+    coverImage: post.cover_image ?? undefined,
+    coverColor: post.cover_color ?? null,
     readingTime: estimateReadingTime(post.content),
   }));
 

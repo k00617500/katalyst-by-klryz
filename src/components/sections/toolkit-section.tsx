@@ -10,12 +10,10 @@ import { SectionHeading } from "@/components/ui/section-heading";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSound } from "@/components/providers/sound-provider";
 import { toolkitItems } from "@/data/toolkit";
-import { type ToolkitSong } from "@/data/toolkit-songs";
 import { useMusic, type SpotifyEmbedController, type SpotifyIframeApi } from "@/components/providers/music-provider";
 
 const PLAYLIST_URL = "https://open.spotify.com/playlist/37i9dQZF1DXe3Jzj3uus9u?theme=0";
 
-const C4 = 261.63;
 const NOTE_FLASH_MS = 130;
 function SpotifyPlaylistPicker({ api, onSelect }: { api?: SpotifyIframeApi; onSelect: (id: string) => void }) {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -58,15 +56,6 @@ function SpotifyPlaylistPicker({ api, onSelect }: { api?: SpotifyIframeApi; onSe
   return <div ref={hostRef} className="h-[640px] max-h-[calc(94dvh-8.5rem)] overflow-hidden rounded-xl [&>iframe]:block [&>iframe]:border-0" />;
 }
 
-// Every tile sounds a note of the CURRENTLY playing song's motif, spread across a few octaves for variety.
-const noteFrequency = (tileIndex: number, song: ToolkitSong) => {
-  const motif = song.motif;
-  const noteInMotif = tileIndex % motif.length;
-  const octaveGroup = Math.floor(tileIndex / motif.length) % 3;
-  const semitone = motif[noteInMotif] + (octaveGroup - 1) * 12;
-  return C4 * Math.pow(2, semitone / 12);
-};
-
 function randomTileIndex(previous: number | null) {
   const tileCount = toolkitItems.length;
   if (tileCount <= 1) return 0;
@@ -76,7 +65,7 @@ function randomTileIndex(previous: number | null) {
 }
 
 export function ToolkitSection() {
-  const { enabled, toggle, playNote } = useSound();
+  const { enabled, toggle, playKey } = useSound();
   const {
     song, isPlaying, positionMs, durationMs, loop, shuffle, playlistApi,
     togglePlay, skipSong, seekToRatio, toggleLoop, toggleShuffle, pickSpotifyTrack: playSpotifyTrack,
@@ -165,8 +154,8 @@ export function ToolkitSection() {
 
   const hitTile = useCallback((index: number, click: boolean) => {
     if (playingRef.current || playRequestedRef.current) return;
-    playNote(noteFrequency(index, song), click);
-  }, [playNote, song]);
+    playKey(index + 1, click ? 1 : 0.45);
+  }, [playKey]);
 
   const seek = useCallback((event: PointerEvent<HTMLDivElement>) => {
     const track = trackRef.current;

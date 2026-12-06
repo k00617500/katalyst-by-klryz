@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { navigation } from "@/data/navigation";
 import { profile } from "@/data/profile";
 import { SocialIconLinks } from "@/components/layout/social-icon-links";
+import { NavLinkFx } from "@/components/layout/nav-link-fx";
 import { Logo } from "@/components/layout/logo";
 
 export function Footer() {
@@ -26,12 +26,12 @@ export function Footer() {
           <ul className="space-y-2">
             {navigation.map((item) => (
               <li key={item.href}>
-                <Link
+                <NavLinkFx
                   href={item.href}
+                  label={item.label}
+                  placement="beside"
                   className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  {item.label}
-                </Link>
+                />
               </li>
             ))}
           </ul>

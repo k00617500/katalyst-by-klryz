@@ -14,6 +14,8 @@ export interface PostRow {
   content: Record<string, unknown>;
   cover_image: string | null;
   cover_image_alt: string | null;
+  /** Palette id for the journal's book cover and spine (see lib/journal-cover). Null picks one automatically. */
+  cover_color?: string | null;
   author_id: string | null;
   category_id: string | null;
   status: PostStatus;

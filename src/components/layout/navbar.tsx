@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/sheet";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SoundToggle } from "@/components/providers/sound-provider";
+import { NavLinkFx } from "@/components/layout/nav-link-fx";
 import { Logo } from "@/components/layout/logo";
 import { FollowersWidget } from "@/components/layout/followers-widget";
 import { LiveViewers } from "@/components/layout/live-viewers";
@@ -33,16 +34,16 @@ export function Navbar() {
 
         <nav className="hidden items-center gap-4 text-sm xl:flex 2xl:gap-7">
           {navigation.slice(1, -1).map((item) => (
-            <Link
+            <NavLinkFx
               key={item.href}
               href={item.href}
+              label={item.label}
+              placement="above"
               className={cn(
                 "text-sm text-muted-foreground transition-colors hover:text-foreground",
                 pathname === item.href && "text-foreground",
               )}
-            >
-              {item.label}
-            </Link>
+            />
           ))}
         </nav>
 
@@ -85,17 +86,17 @@ export function Navbar() {
                 <nav className="flex flex-col gap-1 px-4">
                   {navigation.map((item) => (
                     <SheetClose asChild key={item.href}>
-                      <Link
+                      <NavLinkFx
                         href={item.href}
+                        label={item.label}
+                        placement="beside"
                         className={cn(
                           "border-b border-border/60 py-4 text-lg",
                           pathname === item.href
                             ? "text-foreground"
                             : "text-muted-foreground",
                         )}
-                      >
-                        {item.label}
-                      </Link>
+                      />
                     </SheetClose>
                   ))}
                 </nav>
