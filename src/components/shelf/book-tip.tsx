@@ -5,23 +5,20 @@ import type { JournalBook } from "@/components/journal/book-visuals";
 
 const NAME = "Klaryze";
 
-/** One invitation per book, picked by its slug so each keeps its own line. */
-const LINES: ((title: string, minutes: string) => string)[] = [
-  (title) => `Psst… “${title}” is a good one. Click to read ✨`,
-  (title, minutes) => `Got ${minutes}? Open “${title}” 📖`,
-  (title) => `Pull “${title}” off the shelf, I dare you 👀`,
-  (title) => `Click me! “${title}” has a story to tell 💌`,
-  (title) => `New favourite? Flip through “${title}” 🌷`,
-  (title, minutes) => `“${title}” · ${minutes}. Tap to peek inside ☕`,
+/** One short call to action per book, picked by its slug so each keeps its own. The cover already shows the title. */
+const LINES = [
+  "Read me! 📖",
+  "Want my thoughts? 💭",
+  "Open me ✨",
+  "Take a peek 👀",
+  "Hear me out 💌",
+  "Flip through? 🌷",
 ];
 
 const lineFor = (book: JournalBook) => {
   let hash = 0;
   for (const c of book.slug) hash = (hash * 31 + c.charCodeAt(0)) >>> 0;
-  // "3 MIN READ" → "3 minutes"
-  const count = parseInt(book.readingTime, 10) || 1;
-  const minutes = count === 1 ? "a minute" : `${count} minutes`;
-  return LINES[hash % LINES.length](book.title, minutes);
+  return LINES[hash % LINES.length];
 };
 
 /** Types the line out, like the cursor on the home page. */
