@@ -16,9 +16,10 @@ const ICONS: Record<string, { icon: LucideIcon; motion: string }> = {
 
 /**
  * A navigation link with a hover icon animation. `"collapse"` (header) shows only the icon; the label slides out sideways on hover and stays out for the
- * current page; `"above"` pops the icon over the label; `"beside"` pops it next to the label (footer and the mobile menu).
+ * current page; `"above"` pops the icon over the label; `"beside"` pops it next to the label (footer);
+ * `"inline"` always shows it before the label (mobile menu, where there is no hover).
  */
-export function NavLinkFx({ href, label, placement, active, className, ...rest }: { href: string; label: string; placement: "above" | "beside" | "collapse"; active?: boolean; className?: string } & Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">) {
+export function NavLinkFx({ href, label, placement, active, className, ...rest }: { href: string; label: string; placement: "above" | "beside" | "collapse" | "inline"; active?: boolean; className?: string } & Omit<React.ComponentProps<typeof Link>, "href" | "className" | "children">) {
   const entry = ICONS[href];
   const Icon = entry?.icon;
   if (placement === "collapse" && Icon) {
@@ -31,6 +32,14 @@ export function NavLinkFx({ href, label, placement, active, className, ...rest }
         <span className="grid grid-cols-[0fr] transition-[grid-template-columns,opacity] duration-300 ease-[cubic-bezier(.22,1,.36,1)] opacity-0 group-hover/nav:grid-cols-[1fr] group-hover/nav:opacity-100 group-focus-visible/nav:grid-cols-[1fr] group-focus-visible/nav:opacity-100 group-data-[active=true]/nav:grid-cols-[1fr] group-data-[active=true]/nav:opacity-100">
           <span className="min-w-0 overflow-hidden whitespace-nowrap pl-2">{label}</span>
         </span>
+      </Link>
+    );
+  }
+  if (placement === "inline") {
+    return (
+      <Link href={href} className={cn("flex items-center gap-3", className)} {...rest}>
+        {Icon && <Icon aria-hidden className="size-5 shrink-0 text-brand-ink" strokeWidth={2} />}
+        {label}
       </Link>
     );
   }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 import { TextReveal } from "@/components/animations/text-reveal";
 import { ScrollReveal } from "@/components/animations/scroll-reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
@@ -16,14 +15,6 @@ export const metadata: Metadata = {
   title: "Experience",
   description:
     "Professional experience, startup work, and organizational leadership.",
-};
-
-const typeLabels: Record<string, string> = {
-  work: "Full-time",
-  startup: "Startup",
-  organization: "Organization",
-  freelance: "Freelance",
-  research: "Undergraduate Research",
 };
 
 export default function ExperiencePage() {
@@ -43,86 +34,7 @@ export default function ExperiencePage() {
       <ExperienceBoxes
         entries={experienceEntries}
         heading={<SectionHeading eyebrow="Overview" title="A record of where I've contributed" description="From founding a startup to leading creative and media teams, here's where I've put in the work." />}
-      >
-      <section className="container-page section-y border-t border-border/60">
-        <SectionHeading
-          eyebrow="Overview"
-          title="A record of where I've contributed"
-          description="From founding a startup to leading creative and media teams, here's where I've put in the work."
-          className="mb-14"
-        />
-
-        <div className="space-y-10">
-          {experienceEntries.map((entry, i) => (
-            <ScrollReveal
-              key={entry.id}
-              delay={(i % 4) * 0.05}
-              className="flex gap-5"
-            >
-              <div aria-hidden="true" className="flex w-3 shrink-0 flex-col items-center pt-2">
-                <div className="size-2 rounded-full bg-accent-cyan" />
-                {i < experienceEntries.length - 1 && (
-                  <div className="mt-2 w-px flex-1 bg-border" />
-                )}
-              </div>
-
-              <div className="flex-1 pb-2">
-                <h3 className="text-xl font-medium tracking-tight">
-                  {entry.website ? (
-                    <a href={entry.website} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 transition-colors hover:text-accent-cyan">
-                      {entry.organization}<ArrowUpRight className="size-4" />
-                    </a>
-                  ) : entry.organization}
-                </h3>
-                <p className="font-mono text-xs text-muted-foreground uppercase">
-                  {typeLabels[entry.type]}
-                  {entry.location ? ` · ${entry.location}` : ""}
-                </p>
-
-                <div className="mt-4">
-                  <p className="font-medium">{entry.position}</p>
-                  {entry.dateLabel && <p className="font-mono text-xs text-muted-foreground">{entry.dateLabel}</p>}
-                  {entry.startDate && (
-                    <p className="font-mono text-xs text-muted-foreground">
-                      {entry.startDate.toUpperCase()}
-                      {entry.current
-                        ? " — PRESENT"
-                        : entry.endDate
-                          ? ` — ${entry.endDate.toUpperCase()}`
-                          : ""}
-                    </p>
-                  )}
-                  {entry.description && (
-                    <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-                      {entry.description}
-                    </p>
-                  )}
-                  {entry.responsibilities && entry.responsibilities.length > 0 && (
-                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-                      {entry.responsibilities.map((r) => (
-                        <li key={r}>{r}</li>
-                      ))}
-                    </ul>
-                  )}
-                  {entry.skills && entry.skills.length > 0 && (
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {entry.skills.map((skill) => (
-                        <span
-                          key={skill}
-                          className="rounded-md border border-border px-3 py-1 font-mono text-xs"
-                        >
-                          {skill}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </ScrollReveal>
-          ))}
-        </div>
-      </section>
-      </ExperienceBoxes>
+      />
 
       <SessionList />
       <section className="container-page section-y border-t border-border/60">

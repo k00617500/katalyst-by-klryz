@@ -90,7 +90,7 @@ export function Navbar() {
                       <NavLinkFx
                         href={item.href}
                         label={item.label}
-                        placement="beside"
+                        placement="inline"
                         className={cn(
                           "border-b border-border/60 py-4 text-lg",
                           pathname === item.href
