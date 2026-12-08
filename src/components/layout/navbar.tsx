@@ -26,6 +26,13 @@ import { cn } from "@/lib/utils";
 export function Navbar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // Close the menu once the tapped page arrives. The page-fade (PageFx) takes over link clicks before
+  // SheetClose can see them, so SheetClose alone only covers a tap on the current page.
+  const [shownPath, setShownPath] = useState(pathname);
+  if (shownPath !== pathname) {
+    setShownPath(pathname);
+    setOpen(false);
+  }
 
   return (
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md">

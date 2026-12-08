@@ -54,7 +54,7 @@ function CardContent({ entry }: { entry: ExperienceEntry }) {
 /**
  * Each role is a boxed product on a studio shelf. Clicking a box opens its lid and a card with the position,
  * time spent and description comes out. Wide screens stand every box in one row, the card beside it; phones
- * stack shelves of two, so the boxes and their icons stay large, with the card under the opened box's shelf.
+ * stack shelves of three, small enough to take in at a glance, with the card under the opened box's shelf.
  */
 export function ExperienceBoxes({ entries, heading, footer }: {
   entries: ExperienceEntry[];
@@ -80,7 +80,7 @@ export function ExperienceBoxes({ entries, heading, footer }: {
     setActive(active === null ? i : null);
   };
   const current = active === null ? null : entries[active];
-  const perRow = desktop ? entries.length : 2;
+  const perRow = desktop ? entries.length : 3;
   const rows = Array.from({ length: Math.ceil(entries.length / perRow) }, (_, r) => entries.slice(r * perRow, (r + 1) * perRow));
 
   return (
@@ -99,7 +99,7 @@ export function ExperienceBoxes({ entries, heading, footer }: {
 
         {rows.map((row, r) => (
           <Fragment key={row[0].id}>
-            <div className="xbox-row" data-single={(!desktop && row.length === 1) || undefined}>
+            <div className="xbox-row" style={{ "--n": row.length } as CSSProperties}>
               {row.map((entry, column) => {
                 const i = r * perRow + column;
                 const opened = active === i;
