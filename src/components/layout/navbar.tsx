@@ -29,16 +29,17 @@ export function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto grid w-full max-w-[1400px] grid-cols-[1fr_auto] items-center justify-between px-3 min-[360px]:px-4 min-[500px]:flex min-[500px]:h-16 sm:px-6 md:h-20 md:px-10 lg:px-16">
+      <div className="mx-auto grid w-full max-w-[1400px] grid-cols-[1fr_auto] items-center justify-between px-3 min-[360px]:px-4 min-[500px]:flex min-[500px]:h-16 sm:px-6 md:h-20 md:px-10 xl:px-8 2xl:px-16">
         <Logo className="justify-self-start whitespace-nowrap max-[360px]:[&>span>span:first-child]:text-base min-[500px]:shrink-0" />
 
-        <nav className="hidden items-center gap-0 text-sm xl:flex 2xl:gap-2.5">
+        <nav className="hidden items-center gap-1 text-sm xl:ml-4 xl:flex 2xl:ml-16">
           {navigation.slice(1, -1).map((item) => (
             <NavLinkFx
               key={item.href}
               href={item.href}
               label={item.label}
-              placement="reserved"
+              placement="collapse"
+              active={pathname === item.href}
               className={cn(
                 "text-sm text-muted-foreground transition-colors hover:text-foreground",
                 pathname === item.href && "text-foreground",

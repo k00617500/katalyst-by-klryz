@@ -383,7 +383,7 @@ export function PostEditor({
             <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Cover colour">
               <button type="button" role="radio" aria-checked={!coverColor} onClick={() => { setCoverColor(""); setDirty(true); }} className={`rounded-full border px-3 py-1 text-xs ${!coverColor ? "border-foreground bg-accent" : "border-border"}`}>Auto</button>
               {COVER_COLORS.map((color) => (
-                <button key={color.id} type="button" role="radio" aria-checked={coverColor === color.id} aria-label={color.label} title={color.label} onClick={() => { setCoverColor(color.id); setDirty(true); }} className={`size-7 rounded-full border-2 transition-transform hover:scale-110 ${coverColor === color.id ? "border-foreground" : "border-transparent"}`} style={{ background: color.bg }} />
+                <button key={color.id} type="button" role="radio" aria-checked={coverColor === color.id} aria-label={color.label} title={color.label} onClick={() => { setCoverColor(color.id); setDirty(true); }} className={`size-7 rounded-full border-2 transition-transform hover:scale-110 ${coverColor === color.id ? "border-foreground" : "border-transparent"}`} style={{ background: color.swatch }} />
               ))}
             </div>
             <BookSpine book={{ slug: slug || "preview", title: title || "Untitled", author: "Meryll Klaryze", date: new Date().toISOString().slice(0, 10), coverColor: coverColor || null }} className="!h-12" />

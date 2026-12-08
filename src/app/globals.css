@@ -434,6 +434,10 @@ html:not([data-theme="light"]) .archetype-section {
 .mkb-bubble-text i { display: inline-block; width: 1px; height: 1em; margin-left: 2px; vertical-align: -.15em; background: currentColor; animation: mkb-caret .9s steps(1) infinite; }
 @keyframes mkb-drift { 50% { transform: translate(-5px, -6px); } }
 @keyframes mkb-caret { 50% { opacity: 0; } }
+/* the same cursor, pointing at a book on the journal shelf; the 3D scene positions the outer box */
+.book-tip { position: absolute; z-index: 6; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.book-tip .mkb-cursor { left: -3px; top: -3px; }
+.book-tip .mkb-bubble { left: var(--tip-shift, 22px); right: auto; max-width: min(15rem, 60vw); }
 @media (max-width: 640px) { .mkb-bubble { left: auto; right: -20px; max-width: 12rem; font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .mkb-cursor { transition: none; } .mkb-cursor-float, .mkb-bubble-text i { animation: none; } }
 .mkb-key:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
@@ -806,84 +810,26 @@ html[data-theme="light"] .glass-button > .glass-shine { background: linear-gradi
 /* Below wide desktop the keyboard reaches the screen edge, so the cursor's message opens to the left of it. */
 @media (min-width: 641px) and (max-width: 1279px) { .mkb-bubble { left: auto; right: -24px; } }
 
-/* ---------- Memoji: iOS-style layered, overlapping, eased motion ---------- */
-.mj { --mj-ease: cubic-bezier(.37, 0, .22, 1); --mj-t: 9s; }
-.mj-body { transform-origin: 90px 185px; animation: mj-breathe 3.6s var(--mj-ease) infinite; }
-.mj-hand { transform-origin: 140px 79px; animation: mj-wave var(--mj-t) infinite; }
-.mj-head { transform-origin: 60px 110px; animation: mj-head var(--mj-t) infinite; }
+/* ---------- Memoji: a gentle, smooth wave ---------- */
+.mj { --mj-t: 5s; }
+.mj-body { transform-origin: 90px 185px; animation: mj-breathe 4s ease-in-out infinite; }
+.mj-hand { transform-origin: 140px 80px; animation: mj-wave var(--mj-t) infinite; }
+.mj-head { transform-origin: 60px 110px; animation: mj-head var(--mj-t) ease-in-out infinite; }
 .mj-lid { transform: scaleY(0); }
-.mj-lid-l { animation: mj-lid-l var(--mj-t) infinite; }
-.mj-lid-r { animation: mj-lid-r var(--mj-t) infinite; }
-.mj-laugh { transform: scale(.6, 0); opacity: 0; animation: mj-laugh var(--mj-t) infinite; }
-.mj-blush { opacity: 0; animation: mj-blush var(--mj-t) infinite; }
-.mj-heart { opacity: 0; transform-box: fill-box; transform-origin: center; animation: mj-heart 9s infinite; }
-.mj-heart-2 { animation-delay: .35s; }
-.mj-heart-3 { animation-delay: .7s; }
-@keyframes mj-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.008, 1.016); } }
-/* A wave that eases in, swings with decaying amplitude, and settles — every segment has its own soft curve. */
+.mj-lid-l, .mj-lid-r { animation: mj-blink var(--mj-t) infinite; }
+@keyframes mj-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.004, 1.01); } }
 @keyframes mj-wave {
-  0% { transform: rotate(0); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-  4% { transform: rotate(-8deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  9% { transform: rotate(17deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  14% { transform: rotate(-15deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  19% { transform: rotate(15deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  24% { transform: rotate(-11deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  29% { transform: rotate(9deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  34% { transform: rotate(-5deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-  40%, 62% { transform: rotate(0); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-  /* a second, quicker "bye" wave to finish the loop */
-  66% { transform: rotate(-9deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  71% { transform: rotate(13deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  76% { transform: rotate(-9deg); animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  82% { transform: rotate(4deg); animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
-  90%, 100% { transform: rotate(0); }
+  0%, 100% { transform: rotate(0); animation-timing-function: cubic-bezier(.4, 0, .25, 1); }
+  8% { transform: rotate(-5deg); animation-timing-function: cubic-bezier(.4, 0, .25, 1); }
+  17% { transform: rotate(8deg); animation-timing-function: cubic-bezier(.4, 0, .25, 1); }
+  26% { transform: rotate(-6deg); animation-timing-function: cubic-bezier(.4, 0, .25, 1); }
+  35% { transform: rotate(6deg); animation-timing-function: cubic-bezier(.4, 0, .25, 1); }
+  44% { transform: rotate(-3deg); animation-timing-function: cubic-bezier(.4, 0, .25, 1); }
+  54% { transform: rotate(0); }
 }
-/* The head follows the body a beat late and leans toward the wave, then tips back while it laughs. */
-@keyframes mj-head {
-  0%, 100% { transform: rotate(0) translateY(0); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  10% { transform: rotate(2.2deg) translateY(-.8px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  24% { transform: rotate(-1.4deg) translateY(.3px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  38% { transform: rotate(1.6deg) translateY(-.5px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  50% { transform: rotate(-3deg) translateY(-1.4px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  53% { transform: rotate(-2deg) translateY(-.2px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  56% { transform: rotate(-3.2deg) translateY(-1.5px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  59% { transform: rotate(-2.2deg) translateY(-.3px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  66% { transform: rotate(2deg) translateY(-.6px); animation-timing-function: cubic-bezier(.37, 0, .22, 1); }
-  84% { transform: rotate(-.8deg) translateY(0); }
-}
-@keyframes mj-lid-l {
-  0%, 15%, 19%, 31%, 34%, 46%, 66%, 100% { transform: scaleY(0); }
-  17% { transform: scaleY(1); }
-  32.5% { transform: scaleY(1); }
-  /* laugh squint */
-  50%, 61% { transform: scaleY(.52); }
-}
-@keyframes mj-lid-r {
-  0%, 15%, 19%, 31%, 34%, 46%, 100% { transform: scaleY(0); }
-  17% { transform: scaleY(1); }
-  32.5% { transform: scaleY(1); }
-  50%, 61% { transform: scaleY(.52); }
-  66% { transform: scaleY(0); }
-  /* wink */
-  74%, 80% { transform: scaleY(1); }
-  85% { transform: scaleY(0); }
-}
-@keyframes mj-laugh {
-  0%, 44%, 66%, 100% { transform: scale(.6, 0); opacity: 0; animation-timing-function: cubic-bezier(.34, 1.4, .5, 1); }
-  50% { transform: scale(1, 1); opacity: 1; }
-  54% { transform: scale(1, .8); opacity: 1; }
-  57% { transform: scale(1, 1); opacity: 1; }
-  61% { transform: scale(1, .85); opacity: 1; }
-  64% { transform: scale(.9, .35); opacity: .6; }
-}
-@keyframes mj-blush { 0%, 40%, 88%, 100% { opacity: 0; } 52%, 72% { opacity: 1; } }
-@keyframes mj-heart {
-  0%, 62%, 100% { opacity: 0; transform: translateY(8px) scale(.4); }
-  66% { opacity: 1; transform: translateY(0) scale(1.1); }
-  72% { transform: translateY(-4px) scale(1); }
-  86% { opacity: 0; transform: translateY(-20px) scale(.8); }
-}
-@media (prefers-reduced-motion: reduce) { .mj *, .mj { animation: none !important; } }
+@keyframes mj-head { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(.8deg); } 60% { transform: rotate(-.5deg); } }
+@keyframes mj-blink { 0%, 38%, 44%, 80%, 86%, 100% { transform: scaleY(0); } 41%, 83% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .mj, .mj * { animation: none !important; } }
 
 /* ---------- Nav hover icons ---------- */
 .nav-fx-icon { opacity: 0; scale: .3; }
@@ -905,14 +851,42 @@ html[data-theme="light"] .glass-button > .glass-shine { background: linear-gradi
 @keyframes nfx-fly { 0%, 100% { translate: 0 0; } 50% { translate: 3px -3px; } }
 @media (prefers-reduced-motion: reduce) { .nav-fx:is(:hover, :focus-visible) .nav-fx-icon { animation: none; } }
 
-/* ---------- Page and section fades ---------- */
-.fx-page-in { animation: fx-in .55s cubic-bezier(.22, 1, .36, 1) both; }
-.fx-page-out { opacity: 0; transition: opacity .2s ease-in; }
-@keyframes fx-in { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
-main section[data-fx] { transition: opacity .7s ease, translate .7s cubic-bezier(.22, 1, .36, 1); }
-main section[data-fx="out"] { opacity: 0; translate: 0 26px; }
+/* ---------- Page and section motion ---------- */
+.fx-page-in { animation: fx-in .9s cubic-bezier(.16, 1, .3, 1) both; }
+.fx-page-out { opacity: 0; scale: .97; filter: blur(8px); transition: opacity .35s ease-in, scale .35s ease-in, filter .35s ease-in; }
+@keyframes fx-in { from { opacity: 0; translate: 0 40px; filter: blur(12px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+main section[data-fx] { transition: opacity .8s ease, translate .9s cubic-bezier(.16, 1, .3, 1); }
+main section[data-fx="out"] { opacity: 0; translate: 0 56px; }
 main section[data-fx="in"] { opacity: 1; translate: none; }
-@media (prefers-reduced-motion: reduce) { .fx-page-in { animation: none; } main section[data-fx] { transition: none; } main section[data-fx="out"] { opacity: 1; translate: none; } }
+
+/* every press and hover answers back */
+.fx-ripple { position: fixed; z-index: 120; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 999px; border: 2px solid currentColor; color: #ff7a1a; pointer-events: none; animation: fx-ripple .6s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes fx-ripple { from { opacity: .9; scale: .4; } to { opacity: 0; scale: 4.5; } }
+@layer base {
+  :where(button, [role="button"], a[class*="rounded-full"]) { transition: scale .25s cubic-bezier(.34, 1.56, .64, 1), color .2s, background-color .2s, border-color .2s, opacity .2s; }
+  :where(button, [role="button"], a[class*="rounded-full"]):where(:not(:disabled)):where(:hover) { scale: 1.04; }
+  :where(button, [role="button"], a[class*="rounded-full"]):where(:not(:disabled)):where(:active) { scale: .94; }
+  /* pop-ups, menus and drawers */
+  :where([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]):where(:not(.flipbook)) { animation: fx-pop-up .45s cubic-bezier(.34, 1.4, .64, 1) both; }
+}
+
+/* the game panel */
+@keyframes fx-pop-up { from { opacity: 0; scale: .9; filter: blur(8px); } to { opacity: 1; scale: 1; filter: blur(0); } }
+aside[aria-label="Chess game"] { animation: fx-slide-in .6s cubic-bezier(.16, 1, .3, 1) both; }
+aside[aria-label="Chess game"] li { animation: fx-slide-in .45s cubic-bezier(.16, 1, .3, 1) both; }
+@keyframes fx-slide-in { from { opacity: 0; translate: 34px 0; } to { opacity: 1; translate: 0 0; } }
+.fx-chip { animation: fx-drop .6s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes fx-drop { from { opacity: 0; translate: 0 -22px; } to { opacity: 1; translate: 0 0; } }
+.fx-confetti { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; pointer-events: none; animation: fx-confetti 2.4s cubic-bezier(.2, .6, .5, 1) both; }
+@keyframes fx-confetti { from { translate: 0 0; rotate: 0deg; opacity: 1; } 80% { opacity: 1; } to { translate: var(--drift) 110vh; rotate: var(--spin); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-page-in, aside[aria-label="Chess game"], aside[aria-label="Chess game"] li, .fx-chip, :where([role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], [role="tooltip"]) { animation: none; }
+  .fx-ripple, .fx-confetti { display: none; }
+  main section[data-fx] { transition: none; }
+  main section[data-fx="out"] { opacity: 1; translate: none; }
+  button:hover, button:active, [role="button"]:hover, [role="button"]:active, a[class*="rounded-full"]:hover, a[class*="rounded-full"]:active { scale: none; }
+}
 
 /* ---------- Journal: book spines and folders ---------- */
 .spine-item { transform-style: preserve-3d; opacity: var(--o, 1); transform: rotateX(var(--rx, 0deg)) scale(var(--s, 1)); transform-origin: 50% 100%; transition: transform .35s cubic-bezier(.22, 1, .36, 1), opacity .35s; animation: spine-in .7s cubic-bezier(.22, 1, .36, 1) both; will-change: transform; }
@@ -928,3 +902,36 @@ main section[data-fx="in"] { opacity: 1; translate: none; }
 .folder:hover .folder-cover, .folder:focus-visible .folder-cover { transform: translateY(-9%) rotate(-1.5deg); }
 .folder:hover .folder-front, .folder:focus-visible .folder-front { transform: translateY(3%); }
 @media (prefers-reduced-motion: reduce) { .spine-item, .spine-face, .folder-cover, .folder-front, .journal-swap { animation: none; transition: none; } }
+
+/* ---------- Magazines: glossy covers, and the reader ---------- */
+.mag-cover { position: relative; overflow: hidden; border-radius: 2px; background: #fbfaf6; box-shadow: 0 1px 2px #0003, 0 12px 28px -10px #0006, inset 0 0 0 1px #0000000f; }
+.mag-grain { position: absolute; inset: 0; pointer-events: none; opacity: .3; mix-blend-mode: multiply; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 .22 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+.mag-gloss { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, transparent 28%, #ffffff66 44%, #ffffff14 54%, transparent 66%); }
+.mag-gloss-soft { opacity: .25; }
+.mag-shine .mag-gloss { background: linear-gradient(115deg, transparent calc(var(--gloss, 40%) - 22%), #ffffff73 calc(var(--gloss, 40%) - 6%), #ffffff1a var(--gloss, 40%), transparent calc(var(--gloss, 40%) + 18%)); transition: background .15s linear; }
+.folder-cover { transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+.folder:hover .folder-cover, .folder:focus-visible .folder-cover { transform: translateY(-7%) rotate(-1.5deg); }
+
+.flipbook { animation: fb-in .35s ease both; }
+.flipbook.is-closing { animation: fb-out .26s ease both; }
+@keyframes fb-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fb-out { to { opacity: 0; } }
+.fb-arrow { position: absolute; top: 50%; z-index: 3; translate: 0 -50%; padding: .6rem; border-radius: 9999px; background: #0000000d; transition: background .2s, opacity .2s, scale .2s; }
+.fb-arrow:hover:not(:disabled) { background: #0000001f; scale: 1.08; }
+.fb-arrow:disabled { opacity: .25; }
+/* on a phone the page fills the width, so the arrows sit under it */
+@media (max-width: 640px) { .fb-arrow { top: auto; bottom: 6rem; translate: none; } }
+@media (prefers-reduced-motion: reduce) { .flipbook { animation: none; } }
+
+/* Cards and text boxes: a subtle fade and pop as they enter and leave the screen. */
+main [data-pop] { transition: opacity .6s ease, scale .75s cubic-bezier(.34, 1.56, .64, 1), translate .75s cubic-bezier(.16, 1, .3, 1); }
+main [data-pop="out"] { opacity: 0; scale: .88; translate: 0 34px; }
+@media (prefers-reduced-motion: reduce) { main [data-pop] { transition: none; } main [data-pop="out"] { opacity: 1; scale: none; translate: none; } }
+
+/* Shelf view: covers stand on translucent rails and lift when hovered. */
+.shelf-cover { transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .45s ease; box-shadow: 0 10px 22px -12px #0007, 0 2px 4px #0003; transform-origin: 50% 100%; }
+.shelf-book:hover .shelf-cover, .shelf-book:focus-visible .shelf-cover { transform: translateY(-14px) rotate(-1.2deg) scale(1.03); box-shadow: 0 26px 34px -16px #0009, 0 3px 6px #0003; }
+.shelf-book:active .shelf-cover { transform: translateY(-6px) scale(.99); }
+
+/* Header links are icons first; their icon is always visible (the hover pop still plays). */
+.nav-fx-collapse .nav-fx-icon { opacity: 1; scale: 1; }

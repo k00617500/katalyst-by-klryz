@@ -2,6 +2,7 @@
 
 import { useRef, type ElementType } from "react";
 import { gsap, useGSAP, registerGsap } from "@/components/providers/gsap-provider";
+import { whenReady } from "./ready";
 
 interface TextRevealProps {
   text: string;
@@ -35,16 +36,18 @@ export function TextReveal({
         return;
       }
 
-      gsap.fromTo(
+      const tween = gsap.fromTo(
         targets,
-        { opacity: 0, y: "100%" },
+        { opacity: 0, y: "105%", rotate: 6, filter: "blur(10px)" },
         {
           opacity: 1,
           y: "0%",
-          duration: 0.9,
+          rotate: 0,
+          filter: "blur(0px)",
+          duration: 1.1,
           delay,
           ease: "power4.out",
-          stagger: 0.06,
+          stagger: 0.09,
           scrollTrigger: scrollTriggered
             ? {
                 trigger: ref.current,
@@ -54,6 +57,9 @@ export function TextReveal({
             : undefined,
         },
       );
+      if (scrollTriggered) return;
+      tween.pause();
+      return whenReady(() => tween.play());
     },
     { scope: ref },
   );

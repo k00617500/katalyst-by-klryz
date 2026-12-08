@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Space_Grotesk, DM_Sans, Inter } from "next/font/google";
+import { Geist, Geist_Mono, Space_Grotesk, DM_Sans, Inter, Gelasio, Instrument_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -36,6 +36,17 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   weight: ["500", "600", "700", "800"],
+});
+
+// The journal magazine: a serif for headlines, a grotesk for everything read under them.
+const gelasio = Gelasio({
+  variable: "--font-gelasio",
+  subsets: ["latin"],
+});
+
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument",
+  subsets: ["latin"],
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -90,6 +101,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         spaceGrotesk.variable,
         dmSans.variable,
         inter.variable,
+        gelasio.variable,
+        instrumentSans.variable,
         "font-sans",
       )}
     >

@@ -16,7 +16,8 @@ let memoryPreference = true;
 // A stable pseudo-random number in [0, 1) for a given key id.
 const seeded = (seed: number) => { const x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const hashCode = (code: string) => { let h = 7; for (let i = 0; i < code.length; i++) h = (h * 31 + code.charCodeAt(i)) % 9973; return h; };
-const TEXT_FIELD = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=file]), textarea, [contenteditable="true"], [contenteditable=""]';
+// Pentatonic pitches, so hovering along the nav sounds like a little melody.
+const BELLS = [784, 880, 1047, 1175, 1319, 1568];
 
 function getPreference() {
   try { return localStorage.getItem(SOUND_KEY) !== "muted"; }
@@ -205,6 +206,50 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     burst(context, now + 0.01, { freq: 6000, type: "highpass", q: 0.5, gain: 0.025, attack: 0.06, duration: 0.18 });
   }, [running, burst]);
 
+  // A small bell: a bright strike plus inharmonic partials that ring out and fade.
+  const playBell = useCallback((frequency: number) => {
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    const master = context.createGain();
+    master.gain.setValueAtTime(0.0001, now);
+    master.gain.exponentialRampToValueAtTime(0.16, now + 0.004);
+    master.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+    master.connect(context.destination);
+    [[1, 1, 1.2], [2.76, 0.45, 0.7], [5.4, 0.22, 0.4], [8.93, 0.1, 0.22]].forEach(([ratio, level, decay]) => {
+      const oscillator = context.createOscillator();
+      const partial = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = frequency * ratio;
+      partial.gain.setValueAtTime(level, now);
+      partial.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+      oscillator.connect(partial).connect(master);
+      oscillator.start(now);
+      oscillator.stop(now + decay + 0.05);
+      oscillator.onended = () => { oscillator.disconnect(); partial.disconnect(); };
+    });
+    burst(context, now, { freq: 6000, q: 1.5, gain: 0.04, duration: 0.012 });
+    setTimeout(() => master.disconnect(), 1500);
+  }, [running, burst]);
+
+  // Paper: a swish of air, a crinkle of tiny clicks and a soft flap when the page lands. "open"/"close" add a cover thud.
+  const playPaper = useCallback((kind: "page" | "open" | "close") => {
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    if (kind !== "page") thock(context, now, 110, 0.32, 0.16);
+    const lead = kind === "page" ? 0 : 0.03;
+    burst(context, now + lead, { freq: 700, to: 4600, q: 0.7, gain: 0.12, attack: 0.09, duration: 0.34 });
+    burst(context, now + lead, { freq: 7000, type: "highpass", q: 0.4, gain: 0.04, attack: 0.1, duration: 0.3 });
+    for (let i = 0; i < 6; i++) burst(context, now + lead + 0.05 + Math.random() * 0.26, { freq: 2500 + Math.random() * 4000, q: 2, gain: 0.025 + Math.random() * 0.03, duration: 0.012 });
+    // glossy stock: a crisp snap as the page flexes, then the flap and a low settle
+    burst(context, now + lead + 0.12, { freq: 3800, q: 3, gain: 0.07, duration: 0.01 });
+    burst(context, now + lead + 0.17, { freq: 5200, q: 3, gain: 0.05, duration: 0.01 });
+    burst(context, now + lead, { freq: 260, to: 900, q: 0.8, gain: 0.07, attack: 0.1, duration: 0.3 });
+    burst(context, now + lead + 0.36, { freq: 1200, q: 0.8, gain: 0.09, duration: 0.06 });
+    thock(context, now + lead + 0.36, 190, 0.05, 0.05);
+  }, [running, burst, thock]);
+
   const toggle = useCallback(() => {
     const next = !enabledRef.current;
     enabledRef.current = next;
@@ -219,26 +264,40 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     const selector = 'a, button, input, select, textarea, label, summary, [role="button"], [role="tab"], [data-hover-sound]';
     const target = (event: Event) => event.target instanceof Element ? event.target.closest(selector) : null;
     const hover = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+      if (event.pointerType === "touch" || quiet()) return;
       const element = target(event);
       if (!element || element.matches(":disabled") || element.matches("[data-sound-toggle], [data-key-sound]") || (event.relatedTarget instanceof Node && element.contains(event.relatedTarget))) return;
       if (performance.now() - lastHover.current < 60) return;
       lastHover.current = performance.now();
-      playTick(0.9);
+      const link = element.closest(".nav-fx");
+      if (link) playBell(BELLS[hashCode(link.getAttribute("href") ?? "") % BELLS.length]);
+      else playTick(0.9);
     };
     const click = (event: MouseEvent) => {
       const element = target(event);
       if (element && !element.matches(":disabled, [data-sound-toggle], [data-key-sound]")) void play(true);
     };
 
-    // Typing in any text field sounds like a mechanical keyboard, one switch per key.
+    // Zooming the page moves things under the pointer and shifts the scroll position: none of that should make a noise.
+    let quietUntil = 0;
+    const hush = () => { quietUntil = performance.now() + 600; };
+    const quiet = () => performance.now() < quietUntil;
+    const zoomWheel = (event: WheelEvent) => { if (event.ctrlKey || event.metaKey) hush(); };
+    const pinch = (event: TouchEvent) => { if (event.touches.length > 1) hush(); };
+
+    // Every key you press on your real keyboard — in a text field or anywhere on the page — sounds like a mechanical switch,
+    // one switch per physical key (so "A" always sounds like "A"). The toolkit's own keys voice themselves.
+    const MODIFIERS = ["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph", "Fn", "ContextMenu"];
     const typing = (event: KeyboardEvent) => {
-      if (!(event.target instanceof Element) || !event.target.matches(TEXT_FIELD) || event.target.closest("[data-key-sound]")) return;
-      if (["Shift", "Control", "Alt", "Meta", "CapsLock", "Dead", "Process"].includes(event.key)) return;
+      if (event.target instanceof Element && event.target.closest("[data-key-sound]")) return;
+      if (["Dead", "Process", "Unidentified"].includes(event.key) || event.isComposing) return;
+      // Zooming (Ctrl/⌘ with +, −, 0 or the wheel) is silent.
+      if (event.ctrlKey || event.metaKey || event.key === "Control" || event.key === "Meta") { if (["=", "+", "-", "_", "0"].includes(event.key)) hush(); return; }
       const now = performance.now();
       if (now - lastKey.current < 18) return;
       lastKey.current = now;
-      playKey(hashCode(event.code || event.key), event.repeat ? 0.55 : 0.85, ["Space", "Enter", "Backspace", "Tab", "NumpadEnter"].includes(event.code));
+      const big = ["Space", "Enter", "Backspace", "Tab", "NumpadEnter", "Delete"].includes(event.code) || MODIFIERS.includes(event.key);
+      playKey(hashCode(event.code || event.key), event.repeat ? 0.5 : MODIFIERS.includes(event.key) ? 0.7 : 0.85, big);
     };
 
     // Every scroll — wheel, touch, keyboard, drag — ticks once per stretch of travel; down is lower than up.
@@ -253,6 +312,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       const previous = scrollPos.get(key);
       scrollPos.set(key, { x, y });
       if (!previous) return;
+      if (quiet()) { travelX = travelY = 0; return; }
       travelY += y - previous.y;
       travelX += x - previous.x;
       const now = performance.now();
@@ -276,13 +336,19 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       if (!start) return;
       const dx = last.x - start.x, dy = last.y - start.y;
       const now = performance.now();
-      if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && now - start.time < 900 && now - lastSwipe > 220) {
+      if (!quiet() && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && now - start.time < 900 && now - lastSwipe > 220) {
         playSwipe(dx < 0 ? 1 : -1);
         lastSwipe = now;
       }
       start = null;
     };
 
+    const paper = (event: Event) => playPaper((event as CustomEvent<"page" | "open" | "close">).detail ?? "page");
+    window.addEventListener("katalyst-paper", paper);
+    window.addEventListener("wheel", zoomWheel, { capture: true, passive: true });
+    window.addEventListener("resize", hush);
+    document.addEventListener("touchstart", pinch, { capture: true, passive: true });
+    document.addEventListener("touchmove", pinch, { capture: true, passive: true });
     document.addEventListener("pointerdown", unlock, true);
     document.addEventListener("keydown", unlock, true);
     document.addEventListener("pointerover", hover);
@@ -294,6 +360,11 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener("pointerup", up, true);
     document.addEventListener("pointercancel", up, true);
     return () => {
+      window.removeEventListener("katalyst-paper", paper);
+      window.removeEventListener("wheel", zoomWheel, true);
+      window.removeEventListener("resize", hush);
+      document.removeEventListener("touchstart", pinch, true);
+      document.removeEventListener("touchmove", pinch, true);
       document.removeEventListener("pointerdown", unlock, true);
       document.removeEventListener("keydown", unlock, true);
       document.removeEventListener("pointerover", hover);
@@ -305,7 +376,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("pointerup", up, true);
       document.removeEventListener("pointercancel", up, true);
     };
-  }, [play, playKey, playTick, playScroll, playSwipe, unlock]);
+  }, [play, playKey, playTick, playBell, playScroll, playSwipe, playPaper, unlock]);
 
   useEffect(() => {
     enabledRef.current = enabled;

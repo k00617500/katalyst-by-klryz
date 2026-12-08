@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import { holdEffects, releaseEffects } from "./ready";
 
 export function Preloader() {
   const [loading, setLoading] = useState(true);
+
+  useLayoutEffect(() => {
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) holdEffects();
+    return releaseEffects;
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -12,8 +18,10 @@ export function Preloader() {
       setLoading(false);
       return;
     }
-    const timeout = setTimeout(() => setLoading(false), 900);
-    return () => clearTimeout(timeout);
+    const lift = setTimeout(() => setLoading(false), 900);
+    // start the page's entrance effects while the screen is fading away
+    const release = setTimeout(releaseEffects, 1150);
+    return () => { clearTimeout(lift); clearTimeout(release); };
   }, []);
 
   return (

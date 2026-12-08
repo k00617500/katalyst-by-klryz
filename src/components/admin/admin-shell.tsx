@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollPolish } from "@/components/animations/scroll-polish";
+import { PageFx } from "@/components/animations/page-fx";
 import { useState } from "react";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +36,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <ThemeToggle />
         </header>
         <main className="flex-1 overflow-x-hidden">{children}</main>
+        <ScrollPolish />
+        <PageFx />
       </div>
     </div>
   );

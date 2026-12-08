@@ -4,12 +4,31 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { smoothScroll } from "./smooth-scroll";
 import { useDesktop } from "./use-desktop";
+import { whenReady } from "./ready";
 
-const TEXT = "h1, h2, h3, h4, p, li, time, blockquote, figcaption, span.uppercase";
-// Live or already-animated text is left alone.
-const SKIP = ".sr-only, .archetype-display, .mkb, [aria-live], [role=status], [role=dialog], [data-no-fade]";
+const TEXT = "h1, h2, h3, h4, p, li, dt, dd, time, blockquote, figcaption, label, th, td, span.uppercase";
+const MEDIA = "img, video";
+// Live, editable or already-animated content is left alone.
+const SKIP = ".sr-only, .archetype-display, .mkb, [aria-live], [role=status], [role=dialog], [data-no-fade], [contenteditable=true], .ProseMirror";
 
-/** Fades every line of text in as it appears, and eases mouse-wheel scrolling on desktop. */
+const EASE = "cubic-bezier(.16,1,.3,1)";
+
+/** The entrance for each kind of thing: headings unmask, text rises out of a blur, labels slide in, pictures settle. */
+function entrance(element: HTMLElement): [Keyframe[], number] {
+  if (element.matches(MEDIA)) return [[{ opacity: 0, scale: "1.14", filter: "blur(14px) saturate(.4)" }, { opacity: 1, scale: "1", filter: "blur(0px) saturate(1)" }], 1100];
+  // a heading split into words animates itself
+  if (element.querySelector("[data-word]")) return [[], 0];
+  if (element.matches("h1, h2, h3, h4")) {
+    return [[
+      { opacity: 0, translate: "0 42px", filter: "blur(14px)", clipPath: "inset(0 0 100% 0)" },
+      { opacity: 1, translate: "0 0", filter: "blur(0px)", clipPath: "inset(-30% -10% -30% -10%)" },
+    ], 1000];
+  }
+  if (element.matches("span.uppercase, label, time, th")) return [[{ opacity: 0, translate: "-26px 0", filter: "blur(6px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }], 700];
+  return [[{ opacity: 0, translate: "0 26px", filter: "blur(10px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }], 850];
+}
+
+/** Animates every line of text and picture as it appears, and eases mouse-wheel scrolling on desktop. */
 export function ScrollPolish() {
   const pathname = usePathname();
   const desktop = useDesktop();
@@ -23,26 +42,33 @@ export function ScrollPolish() {
         const element = entry.target as HTMLElement;
         if (entry.isIntersecting && element.dataset.fade === "out") {
           delete element.dataset.fade;
-          element.animate([{ opacity: 0, translate: "0 8px" }, { opacity: 1, translate: "0 0" }],
-            { duration: 450, delay: Math.min(order++, 8) * 25, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" });
+          const [frames, duration] = entrance(element);
+          if (duration) element.animate(frames, { duration, delay: Math.min(order++, 12) * 75, easing: EASE, fill: "backwards" });
         } else if (!entry.isIntersecting) {
           element.dataset.fade = "out";
         }
       }
     });
+    let started = false;
     const collect = () => {
-      document.querySelectorAll<HTMLElement>(`:is(main, footer) :is(${TEXT})`).forEach((element) => {
+      document.querySelectorAll<HTMLElement>(`:is(main, footer) :is(${TEXT}, ${MEDIA})`).forEach((element) => {
         if (seen.has(element) || element.closest(SKIP)) return;
+        // icons and avatars are too small to be worth it
+        if (element.matches(MEDIA) && element.clientWidth > 0 && element.clientWidth < 64) return;
         seen.add(element);
         element.dataset.fade = "out";
         observer.observe(element);
       });
     };
     let frame = 0;
-    const mutations = new MutationObserver(() => { frame ||= requestAnimationFrame(() => { frame = 0; collect(); }); });
-    collect();
-    mutations.observe(document.body, { childList: true, subtree: true });
+    const mutations = new MutationObserver(() => { frame ||= requestAnimationFrame(() => { frame = 0; if (started) collect(); }); });
+    const cancel = whenReady(() => {
+      started = true;
+      collect();
+      mutations.observe(document.body, { childList: true, subtree: true });
+    });
     return () => {
+      cancel();
       cancelAnimationFrame(frame);
       mutations.disconnect();
       observer.disconnect();

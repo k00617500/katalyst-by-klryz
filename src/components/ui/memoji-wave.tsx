@@ -3,14 +3,14 @@ import { cn } from "@/lib/utils";
 /**
  * The waving memoji, brought to life the way iOS animates its Memoji stickers: the artwork is split into
  * body / head / hand layers, and each one moves on its own soft, overlapping curve. The head sways a beat behind the
- * body, the hand waves with a decaying swing, the eyes blink, and every few seconds it laughs, winks or blushes.
+ * body, the hand gives a gentle wave and the eyes blink.
  * It is pure SVG + CSS (see `.mj-*` in globals.css), so it costs no JavaScript and respects reduced motion.
  */
 const W = 180;
 const H = 185;
 const HEAD = "M0 0H112V92Q100 100 86 104L72 108H48L34 110L16 120L0 124Z";
-const HAND = "M116 22H178V80H116Z";
-const BODY = `M0 0H${W}V${H}H0Z ${HEAD} ${HAND}`;
+const HAND = "M116 22H178V84H116Z";
+const BODY = `M0 0H${W}V${H}H0Z ${HEAD} M116 22H178V80H116Z`;
 const SRC = "/memoji-wave.png";
 
 export function MemojiWave({ className }: { className?: string }) {
@@ -37,8 +37,6 @@ export function MemojiWave({ className }: { className?: string }) {
         <g className="mj-head">
           <image href={SRC} width={W} height={H} clipPath="url(#mj-head)" />
 
-          <ellipse className="mj-blush" cx="32" cy="76" rx="11" ry="7" fill="url(#mj-blush)" />
-          <ellipse className="mj-blush" cx="86" cy="72" rx="11" ry="7" fill="url(#mj-blush)" />
 
           {/* eyelids: close from the top, and leave a soft lash line */}
           <g className="mj-lid mj-lid-l" style={{ transformOrigin: "42.5px 57px" }}>
@@ -50,20 +48,9 @@ export function MemojiWave({ className }: { className?: string }) {
             <path d="M66.5 60.5Q75 65.5 83.5 58.5" fill="none" stroke="#3b2a26" strokeWidth="1.4" strokeLinecap="round" />
           </g>
 
-          {/* big laughing mouth */}
-          <g className="mj-laugh" style={{ transformOrigin: "62px 79px" }}>
-            <path d="M48 79Q62 83 76 77Q74 93 62 94Q50 93 48 79Z" fill="#2a0e10" />
-            <path d="M49.5 79.4Q62 83.2 74.6 77.6L74 80.2Q62 84.6 50 81.6Z" fill="#f3f1ee" />
-            <path d="M54 90Q62 85.5 70 89Q66 94 62 94Q57 94 54 90Z" fill="#e0707a" />
-          </g>
         </g>
       </g>
 
-      <g className="mj-hearts" fill="#ff4d79">
-        <path className="mj-heart mj-heart-1" d="M100 30c-3-5-10-1-6 4l6 6 6-6c4-5-3-9-6-4z" />
-        <path className="mj-heart mj-heart-2" d="M122 36c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" />
-        <path className="mj-heart mj-heart-3" d="M80 24c-2-3-6-1-4 2l4 4 4-4c2-3-2-5-4-2z" />
-      </g>
     </svg>
   );
 }
