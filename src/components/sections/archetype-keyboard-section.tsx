@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { MechanicalKeyboard } from "@/components/sections/mechanical-keyboard";
-import { ScrambleText } from "@/components/animations/scramble-text";
+import { REVEAL_SPAN, START_DELAY, ScrambleText } from "@/components/animations/scramble-text";
+import { useSound } from "@/components/providers/sound-provider";
 import { archetypes } from "@/data/archetypes";
 
 const DEFAULT_TEXT = "press return to know why i'm the katalyst";
@@ -16,17 +17,23 @@ function pickArchetype(excludeIndex: number | null) {
   return next!;
 }
 
+const displayFor = (index: number) => `${archetypes[index].name} — ${archetypes[index].description}`.toLowerCase();
+
 export function ArchetypeKeyboardSection() {
   const [index, setIndex] = useState<number | null>(null);
+  const current = useRef<number | null>(null);
+  const { playShuffle } = useSound();
 
   const generate = useCallback(() => {
-    setIndex((prev) => pickArchetype(prev));
-  }, []);
+    const next = pickArchetype(current.current);
+    current.current = next;
+    setIndex(next);
+    // The scramble reveals one word at a time; the shuffle sound follows the same timing.
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    playShuffle(reduced ? 1 : displayFor(next).split(" ").length, reduced ? 0 : START_DELAY, reduced ? 0 : REVEAL_SPAN);
+  }, [playShuffle]);
 
-  const archetype = index !== null ? archetypes[index] : null;
-  const displayText = archetype
-    ? `${archetype.name} — ${archetype.description}`.toLowerCase()
-    : DEFAULT_TEXT;
+  const displayText = index !== null ? displayFor(index) : DEFAULT_TEXT;
 
   return (
     <section
@@ -38,7 +45,7 @@ export function ArchetypeKeyboardSection() {
         </h2>
 
         <div className="archetype-display mt-8">
-          <ScrambleText text={displayText} animate={archetype !== null} />
+          <ScrambleText text={displayText} animate={index !== null} />
         </div>
 
         <MechanicalKeyboard onEnter={generate} />

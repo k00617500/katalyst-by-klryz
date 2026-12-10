@@ -3,11 +3,18 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
-const SoundContext = createContext<{ enabled: boolean; toggle: () => void; playNote: (frequency: number, click: boolean) => void; playKey: (key: number, volume: number, deep?: boolean) => void }>({
+const SoundContext = createContext<{
+  enabled: boolean;
+  toggle: () => void;
+  playNote: (frequency: number, click: boolean) => void;
+  playKey: (key: number, volume: number, deep?: boolean) => void;
+  playShuffle: (words: number, startDelay: number, revealSpan: number) => void;
+}>({
   enabled: true,
   toggle: () => {},
   playNote: () => {},
   playKey: () => {},
+  playShuffle: () => {},
 });
 const SOUND_KEY = "katalyst-sound";
 const SOUND_EVENT = "katalyst-sound-change";
@@ -121,7 +128,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   /** A short burst of filtered noise: the building block of clicks, ticks and swishes. */
-  const burst = useCallback((context: AudioContext, at: number, { freq, to, q = 1, type = "bandpass", gain, attack = 0.002, duration }: { freq: number; to?: number; q?: number; type?: BiquadFilterType; gain: number; attack?: number; duration: number }) => {
+  const burst = useCallback((context: AudioContext, at: number, { freq, to, q = 1, type = "bandpass", gain, attack = 0.002, duration, out }: { freq: number; to?: number; q?: number; type?: BiquadFilterType; gain: number; attack?: number; duration: number; out?: AudioNode }) => {
     const source = context.createBufferSource();
     const filter = context.createBiquadFilter();
     const envelope = context.createGain();
@@ -133,12 +140,12 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     envelope.gain.setValueAtTime(0.0001, at);
     envelope.gain.linearRampToValueAtTime(gain, at + attack);
     envelope.gain.exponentialRampToValueAtTime(0.0001, at + duration);
-    source.connect(filter).connect(envelope).connect(context.destination);
+    source.connect(filter).connect(envelope).connect(out ?? context.destination);
     source.start(at, Math.random() * 0.15, duration + 0.02);
     source.onended = () => { source.disconnect(); filter.disconnect(); envelope.disconnect(); };
   }, [noiseBuffer]);
 
-  const thock = useCallback((context: AudioContext, at: number, freq: number, gain: number, decay: number) => {
+  const thock = useCallback((context: AudioContext, at: number, freq: number, gain: number, decay: number, out?: AudioNode) => {
     const body = context.createOscillator();
     const envelope = context.createGain();
     body.type = "sine";
@@ -146,10 +153,21 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     body.frequency.exponentialRampToValueAtTime(freq * 0.45, at + decay);
     envelope.gain.setValueAtTime(gain, at);
     envelope.gain.exponentialRampToValueAtTime(0.0001, at + decay);
-    body.connect(envelope).connect(context.destination);
+    body.connect(envelope).connect(out ?? context.destination);
     body.start(at);
     body.stop(at + decay + 0.01);
     body.onended = () => { body.disconnect(); envelope.disconnect(); };
+  }, []);
+
+  // Key clicks share one volume bus, so they can fade down while something else (the archetype shuffle) speaks.
+  const keys = useRef<{ context: AudioContext; bus: GainNode } | null>(null);
+  const keyBus = useCallback((context: AudioContext) => {
+    if (keys.current?.context !== context) {
+      const bus = context.createGain();
+      bus.connect(context.destination);
+      keys.current = { context, bus };
+    }
+    return keys.current.bus;
   }, []);
 
   // A mechanical switch. Every key id maps to its own switch: linear "thock", tactile "bump" or clicky "blue",
@@ -157,29 +175,101 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   const playKey = useCallback((key: number, volume: number, deep = false) => {
     const context = running();
     if (!context) return;
+    const out = keyBus(context);
     const now = context.currentTime;
     const r1 = seeded(key), r2 = seeded(key + 101), r3 = seeded(key + 202);
     const kind = deep ? 3 : Math.floor(r1 * 3);
     const tune = 0.8 + r2 * 0.45;
     const level = Math.min(1, Math.max(0.05, volume));
     if (kind === 3) { // stabilised keys (space, enter, backspace): a lower, rounder clack
-      burst(context, now, { freq: 1500 * tune, q: 0.7, gain: 0.22 * level, duration: 0.03 });
-      thock(context, now, 150 * tune, 0.3 * level, 0.11);
-      burst(context, now + 0.045, { freq: 900 * tune, q: 1.2, gain: 0.07 * level, duration: 0.04 });
+      burst(context, now, { freq: 1500 * tune, q: 0.7, gain: 0.22 * level, duration: 0.03, out });
+      thock(context, now, 150 * tune, 0.3 * level, 0.11, out);
+      burst(context, now + 0.045, { freq: 900 * tune, q: 1.2, gain: 0.07 * level, duration: 0.04, out });
     } else if (kind === 2) { // clicky
-      burst(context, now, { freq: 3800 * tune, q: 2.2, gain: 0.34 * level, duration: 0.022 });
-      burst(context, now + 0.006, { freq: 5400 * tune, q: 3, gain: 0.14 * level, duration: 0.016 });
-      thock(context, now, 240 * tune, 0.16 * level, 0.055);
+      burst(context, now, { freq: 3800 * tune, q: 2.2, gain: 0.34 * level, duration: 0.022, out });
+      burst(context, now + 0.006, { freq: 5400 * tune, q: 3, gain: 0.14 * level, duration: 0.016, out });
+      thock(context, now, 240 * tune, 0.16 * level, 0.055, out);
     } else if (kind === 1) { // tactile
-      burst(context, now, { freq: 2600 * tune, q: 1.1, gain: 0.26 * level, duration: 0.03 });
-      thock(context, now + 0.004, 200 * tune, 0.22 * level, 0.075);
+      burst(context, now, { freq: 2600 * tune, q: 1.1, gain: 0.26 * level, duration: 0.03, out });
+      thock(context, now + 0.004, 200 * tune, 0.22 * level, 0.075, out);
     } else { // linear
-      burst(context, now, { freq: 1900 * tune, q: 0.8, gain: 0.2 * level, duration: 0.028 });
-      thock(context, now, 170 * tune, 0.3 * level, 0.09);
+      burst(context, now, { freq: 1900 * tune, q: 0.8, gain: 0.2 * level, duration: 0.028, out });
+      thock(context, now, 170 * tune, 0.3 * level, 0.09, out);
     }
     // key release: a quick, quiet upstroke
-    burst(context, now + 0.07 + r3 * 0.02, { freq: 3200 * tune, q: 1.4, gain: 0.07 * level, duration: 0.014 });
-  }, [running, burst, thock]);
+    burst(context, now + 0.07 + r3 * 0.02, { freq: 3200 * tune, q: 1.4, gain: 0.07 * level, duration: 0.014, out });
+  }, [running, burst, thock, keyBus]);
+
+  // The archetype shuffle: a quick riffle, then a soft rising blip as each word decodes, and a two-note chime
+  // when the line settles. Key clicks fade down while it plays and fade back in after.
+  const playShuffle = useCallback((words: number, startDelay: number, revealSpan: number) => {
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    const count = Math.max(1, words);
+    const step = revealSpan / Math.max(1, count - 1);
+    const end = now + startDelay + (count - 1) * step + 0.1;
+
+    const bus = keyBus(context).gain;
+    bus.cancelScheduledValues(now);
+    bus.setValueAtTime(bus.value, now);
+    bus.setValueAtTime(bus.value, now + 0.06); // let the return key's own clack through
+    bus.linearRampToValueAtTime(0.12, now + 0.3);
+    bus.setValueAtTime(0.12, end + 0.15);
+    bus.linearRampToValueAtTime(1, end + 1.1);
+
+    const out = context.createGain();
+    out.gain.value = 0.9;
+    out.connect(context.destination);
+
+    // riffle: a fast burst of tiny clicks that slows down, over an airy swish
+    burst(context, now + 0.02, { freq: 900, to: 5200, q: 0.6, gain: 0.07, attack: 0.04, duration: 0.3, out });
+    for (let i = 0, t = 0.02; i < 12; i++, t += 0.014 + i * 0.0035) {
+      burst(context, now + t, { freq: 3000 + Math.random() * 3500, q: 2.4, gain: 0.05 + Math.random() * 0.03, duration: 0.01, out });
+    }
+
+    // one blip per word, climbing a pentatonic scale
+    const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
+    for (let i = 0; i < count; i++) {
+      const at = now + startDelay + i * step;
+      const freq = SCALE[Math.round((i / Math.max(1, count - 1)) * (SCALE.length - 1))];
+      const tone = context.createOscillator();
+      const env = context.createGain();
+      tone.type = "triangle";
+      tone.frequency.setValueAtTime(freq * 1.5, at);
+      tone.frequency.exponentialRampToValueAtTime(freq, at + 0.03);
+      env.gain.setValueAtTime(0.0001, at);
+      env.gain.linearRampToValueAtTime(0.05, at + 0.005);
+      env.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+      tone.connect(env).connect(out);
+      tone.start(at);
+      tone.stop(at + 0.1);
+      tone.onended = () => { tone.disconnect(); env.disconnect(); };
+      burst(context, at, { freq: 5200, q: 2, gain: 0.025, duration: 0.012, out });
+    }
+
+    // the line settles: a soft two-note chime
+    [[1047, 0], [1568, 0.09]].forEach(([freq, delay]) => {
+      const at = end + delay;
+      const env = context.createGain();
+      env.gain.setValueAtTime(0.0001, at);
+      env.gain.exponentialRampToValueAtTime(0.09, at + 0.006);
+      env.gain.exponentialRampToValueAtTime(0.0001, at + 1.1);
+      env.connect(out);
+      [[1, 1], [2.76, 0.3], [5.4, 0.1]].forEach(([ratio, level]) => {
+        const partial = context.createOscillator();
+        const partialGain = context.createGain();
+        partial.type = "sine";
+        partial.frequency.value = freq * ratio;
+        partialGain.gain.value = level;
+        partial.connect(partialGain).connect(env);
+        partial.start(at);
+        partial.stop(at + 1.15);
+        partial.onended = () => { partial.disconnect(); partialGain.disconnect(); };
+      });
+    });
+    window.setTimeout(() => out.disconnect(), (end - now + 1.5) * 1000);
+  }, [running, burst, keyBus]);
 
   const playTick = useCallback((volume: number) => {
     const context = running();
@@ -374,7 +464,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [enabled]);
 
   useEffect(() => () => { void audio.current?.close().catch(() => {}); }, []);
-  return <SoundContext.Provider value={{ enabled, toggle, playNote, playKey }}>{children}</SoundContext.Provider>;
+  return <SoundContext.Provider value={{ enabled, toggle, playNote, playKey, playShuffle }}>{children}</SoundContext.Provider>;
 }
 
 export function useSound() {

@@ -4,8 +4,8 @@ import { Fragment, useRef } from "react";
 import { gsap, useGSAP } from "@/components/providers/gsap-provider";
 
 const GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ!<>-_[]{}=+*^?#01";
-const START_DELAY = 0.12;
-const REVEAL_SPAN = 1.2;
+export const START_DELAY = 0.12;
+export const REVEAL_SPAN = 1.2;
 const SCRAMBLE_DURATION = 0.08;
 
 function scrambleWord(word: string) {
