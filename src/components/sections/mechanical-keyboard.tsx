@@ -79,7 +79,7 @@ export function MechanicalKeyboard({ onEnter }: { onEnter: () => void }) {
   useEffect(() => {
     const board = boardRef.current;
     if (!board) return;
-    const observer = new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting; }, { threshold: 0.5 });
+    const observer = new IntersectionObserver(([entry]) => { visible.current = entry.isIntersecting; }, { threshold: 0.35 });
     observer.observe(board);
     let timer = 0;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -120,14 +120,15 @@ export function MechanicalKeyboard({ onEnter }: { onEnter: () => void }) {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (!visible.current || event.repeat || target?.closest("input, textarea, select, [contenteditable=true]")) return;
-      const code = event.code === "NumpadEnter" ? "Enter" : event.code;
-      // A focused button or link keeps its own Enter behaviour (the on-screen return key clicks itself).
-      if (code === "Enter" && target?.closest("button, a")) return;
+      const code = event.code === "NumpadEnter" || event.key === "Enter" ? "Enter" : event.code;
+      // The physical Enter key always shuffles while the board is on screen, even when a button or link
+      // (say, the slide arrow just clicked) still has focus: its own Enter action is cancelled instead.
+      if (code === "Enter") event.preventDefault();
       press(code, 1);
-      if (code === "Enter") { event.preventDefault(); onEnter(); }
+      if (code === "Enter") onEnter();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onEnter, press]);
 
   return (
