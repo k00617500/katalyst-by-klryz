@@ -39,7 +39,6 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   const enabledRef = useRef(true);
   const lastHover = useRef(0);
   const noise = useRef<AudioBuffer | null>(null);
-  const lastKey = useRef(0);
 
   // Browsers unlock audio inside a user gesture, including a click on empty space.
   const unlock = useCallback(() => {
@@ -285,19 +284,10 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     const zoomWheel = (event: WheelEvent) => { if (event.ctrlKey || event.metaKey) hush(); };
     const pinch = (event: TouchEvent) => { if (event.touches.length > 1) hush(); };
 
-    // Every key you press on your real keyboard — in a text field or anywhere on the page — sounds like a mechanical switch,
-    // one switch per physical key (so "A" always sounds like "A"). The toolkit's own keys voice themselves.
-    const MODIFIERS = ["Shift", "Control", "Alt", "Meta", "CapsLock", "AltGraph", "Fn", "ContextMenu"];
+    // Typing makes no sound by itself: only the on-screen keyboards (toolkit, hero keycaps, the 75% board) click,
+    // and each of them presses the key that matches the physical one. Zooming (Ctrl/⌘ with +, −, 0) hushes scroll ticks.
     const typing = (event: KeyboardEvent) => {
-      if (event.target instanceof Element && event.target.closest("[data-key-sound]")) return;
-      if (["Dead", "Process", "Unidentified"].includes(event.key) || event.isComposing) return;
-      // Zooming (Ctrl/⌘ with +, −, 0 or the wheel) is silent.
-      if (event.ctrlKey || event.metaKey || event.key === "Control" || event.key === "Meta") { if (["=", "+", "-", "_", "0"].includes(event.key)) hush(); return; }
-      const now = performance.now();
-      if (now - lastKey.current < 18) return;
-      lastKey.current = now;
-      const big = ["Space", "Enter", "Backspace", "Tab", "NumpadEnter", "Delete"].includes(event.code) || MODIFIERS.includes(event.key);
-      playKey(hashCode(event.code || event.key), event.repeat ? 0.5 : MODIFIERS.includes(event.key) ? 0.7 : 0.85, big);
+      if ((event.ctrlKey || event.metaKey) && ["=", "+", "-", "_", "0"].includes(event.key)) hush();
     };
 
     // Every scroll — wheel, touch, keyboard, drag — ticks once per stretch of travel; down is lower than up.
@@ -376,7 +366,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener("pointerup", up, true);
       document.removeEventListener("pointercancel", up, true);
     };
-  }, [play, playKey, playTick, playBell, playScroll, playSwipe, playPaper, unlock]);
+  }, [play, playTick, playBell, playScroll, playSwipe, playPaper, unlock]);
 
   useEffect(() => {
     enabledRef.current = enabled;

@@ -82,6 +82,24 @@ export function HeroKeys() {
     return () => { cancelled = true; scene.current = null; dispose?.(); if (audio.current) void audio.current.close(); audio.current = null; };
   }, []);
 
+  // Typing H, I, ! (or 1) and * (or 8) presses the matching keycap while it is on screen.
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.4 });
+    observer.observe(element);
+    const KEYS: Record<string, number> = { KeyH: 0, KeyI: 1, Digit1: 2, Digit8: 3, NumpadMultiply: 3 };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!visible || event.repeat || event.ctrlKey || event.metaKey || event.altKey || target?.closest("input, textarea, select, [contenteditable=true]")) return;
+      const index = KEYS[event.code];
+      if (index !== undefined) scene.current?.press(index);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => { observer.disconnect(); window.removeEventListener("keydown", onKeyDown); };
+  }, []);
+
   return (
     <div className="relative mx-auto -mt-3 w-full max-w-[720px]" style={{ height: "clamp(200px, 36svh, 360px)" }}>
       <div

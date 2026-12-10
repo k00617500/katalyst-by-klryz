@@ -15,6 +15,11 @@ import { useMusic, type SpotifyEmbedController, type SpotifyIframeApi } from "@/
 const PLAYLIST_URL = "https://open.spotify.com/playlist/37i9dQZF1DXe3Jzj3uus9u?theme=0";
 
 const NOTE_FLASH_MS = 130;
+const TOOLKIT_KEYS = [
+  ..."QWERTYUIOP".split("").map((c) => `Key${c}`), "BracketLeft",
+  ..."ASDFGHJKL".split("").map((c) => `Key${c}`), "Semicolon", "Quote",
+  ..."ZXCVBNM".split("").map((c) => `Key${c}`), "Comma", "Period", "Slash", "ShiftRight",
+];
 function SpotifyPlaylistPicker({ api, onSelect }: { api?: SpotifyIframeApi; onSelect: (id: string) => void }) {
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -156,6 +161,33 @@ export function ToolkitSection() {
     if (playingRef.current || playRequestedRef.current) return;
     playKey(index + 1, click ? 1 : 0.45);
   }, [playKey]);
+
+  // Physical keys press the tile in the same spot on a QWERTY board: Q…[ is the top row, A…' the middle, Z…/ and right shift the bottom.
+  useEffect(() => {
+    const grid = tileRefs.current[0]?.parentElement;
+    if (!grid) return;
+    let visible = false;
+    const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.4 });
+    observer.observe(grid);
+    const timers = new Map<number, number>();
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!visible || event.ctrlKey || event.metaKey || event.altKey || target?.closest("input, textarea, select, [contenteditable=true]")) return;
+      const index = TOOLKIT_KEYS.indexOf(event.code);
+      const tile = tileRefs.current[index];
+      if (index < 0 || !tile) return;
+      tile.classList.add("is-active");
+      window.clearTimeout(timers.get(index));
+      timers.set(index, window.setTimeout(() => { if (activeTileRef.current !== tile) tile.classList.remove("is-active"); }, NOTE_FLASH_MS));
+      if (!event.repeat) hitTile(index, true);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("keydown", onKeyDown);
+      timers.forEach((id) => window.clearTimeout(id));
+    };
+  }, [hitTile]);
 
   const seek = useCallback((event: PointerEvent<HTMLDivElement>) => {
     const track = trackRef.current;
