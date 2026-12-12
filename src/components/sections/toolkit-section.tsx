@@ -1,14 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
-import Image from "next/image";
-import { Menu, Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Menu, Repeat, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { watchToolkitTabAudio } from "@/lib/toolkit-tab-audio";
 import { ScrollReveal } from "@/components/animations/scroll-reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useSound } from "@/components/providers/sound-provider";
+import { MusicCarousel } from "@/components/sections/music-carousel";
 import { toolkitItems } from "@/data/toolkit";
 import { useMusic, type SpotifyEmbedController, type SpotifyIframeApi } from "@/components/providers/music-provider";
 
@@ -72,21 +71,17 @@ function randomTileIndex(previous: number | null) {
 export function ToolkitSection() {
   const { enabled, toggle, playKey } = useSound();
   const {
-    song, isPlaying, positionMs, durationMs, loop, shuffle, playlistApi,
-    togglePlay, skipSong, seekToRatio, toggleLoop, toggleShuffle, pickSpotifyTrack: playSpotifyTrack,
+    songs, song, currentSongIndex, isPlaying, loop, shuffle, playlistApi,
+    togglePlay, skipSong, toggleLoop, toggleShuffle, pickSong, pickSpotifyTrack: playSpotifyTrack,
     setPanelVisible, hooksRef, lastPlaybackRef, playingRef, playRequestedRef,
   } = useMusic();
   const [pickerOpen, setPickerOpen] = useState(false);
-  const [beatSync, setBeatSync] = useState<"idle" | "connecting" | "ready" | "retry" | "unsupported">("idle");
 
   const panelRef = useRef<HTMLDivElement | null>(null);
   const activeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const tileRefs = useRef<(HTMLDivElement | null)[]>([]);
   const activeTileRef = useRef<HTMLDivElement | null>(null);
-  const tabAudioRef = useRef<AbortController | null>(null);
   const previousTileRef = useRef<number | null>(null);
-  const resetBeatRef = useRef<(() => void) | null>(null);
-  const trackRef = useRef<HTMLDivElement | null>(null);
 
   const clearActiveTile = useCallback(() => {
     if (activeTimeoutRef.current) clearTimeout(activeTimeoutRef.current);
@@ -98,8 +93,7 @@ export function ToolkitSection() {
   // The player itself lives in the site-wide MusicProvider; this section only reacts to it with tile flashes.
   useEffect(() => {
     hooksRef.current = {
-      onSongLoad: () => { previousTileRef.current = null; resetBeatRef.current?.(); },
-      onSeek: () => resetBeatRef.current?.(),
+      onSongLoad: () => { previousTileRef.current = null; },
       onStop: clearActiveTile,
     };
     return () => { hooksRef.current = {}; };
@@ -131,31 +125,13 @@ export function ToolkitSection() {
     activeTimeoutRef.current = setTimeout(clearActiveTile, NOTE_FLASH_MS);
   }, [clearActiveTile]);
 
-  const startTabAudio = useCallback(() => {
-    if (tabAudioRef.current) return;
-    const capture = new AbortController();
-    tabAudioRef.current = capture;
-    setBeatSync("connecting");
-    void watchToolkitTabAudio(capture.signal, flashBeat, (reason) => {
-      tabAudioRef.current = null;
-      resetBeatRef.current = null;
-      clearActiveTile();
-      setBeatSync(reason);
-    }, (resetBeat) => {
-      resetBeatRef.current = resetBeat;
-      setBeatSync("ready");
-    });
-  }, [clearActiveTile, flashBeat]);
-
-  // Tempo-paced fallback so the tiles flash in sync with the song on EVERY device — desktop Safari, iOS,
-  // Android, Firefox, anywhere getDisplayMedia tab-audio capture isn't available. Real captured-audio onsets
-  // (beatSync === "ready") take over and this timer steps aside once that richer sync is active.
+  // The tiles flash in time with the song, paced by its tempo, on every device.
   useEffect(() => {
-    if (!isPlaying || beatSync === "ready") return;
+    if (!isPlaying) return;
     const intervalMs = Math.round(60000 / song.bpm);
     const id = setInterval(flashBeat, intervalMs);
     return () => clearInterval(id);
-  }, [isPlaying, beatSync, song.bpm, flashBeat]);
+  }, [isPlaying, song.bpm, flashBeat]);
 
   const hitTile = useCallback((index: number, click: boolean) => {
     if (playingRef.current || playRequestedRef.current) return;
@@ -189,26 +165,14 @@ export function ToolkitSection() {
     };
   }, [hitTile]);
 
-  const seek = useCallback((event: PointerEvent<HTMLDivElement>) => {
-    const track = trackRef.current;
-    if (!track) return;
-    const rect = track.getBoundingClientRect();
-    seekToRatio((event.clientX - rect.left) / rect.width);
-  }, [seekToRatio]);
-
   const pickSpotifyTrack = useCallback((id: string) => {
     playSpotifyTrack(id);
     setPickerOpen(false);
   }, [playSpotifyTrack]);
 
   useEffect(() => () => {
-    tabAudioRef.current?.abort();
-    tabAudioRef.current = null;
-    resetBeatRef.current = null;
     clearActiveTile();
   }, [clearActiveTile]);
-
-  const progress = durationMs ? (positionMs / durationMs) * 100 : 0;
 
   return (
     <section id="toolkit" className="toolkit-section container-page section-y scroll-mt-24 border-t border-border/60">
@@ -221,119 +185,72 @@ export function ToolkitSection() {
           />
         </ScrollReveal>
 
-        <ScrollReveal y={0} className="relative isolate w-full shrink-0 lg:w-[360px]">
-          <div ref={panelRef} data-beat-sync={beatSync} className="relative z-10 flex items-center gap-4 rounded-2xl border border-border bg-background p-4">
-            <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-muted ring-1 ring-border">
-              {song.cover ? <Image
-                key={song.cover}
-                src={song.cover}
-                unoptimized
-                priority
-                alt={`${song.title} cover art`}
-                width={64}
-                height={64}
-                className="size-full object-cover"
-              /> : <div className="grid size-full place-items-center text-muted-foreground"><Music2 className="size-6" /></div>}
+        <ScrollReveal y={0} className="relative isolate w-full shrink-0 lg:w-[480px]">
+          <div ref={panelRef} className="relative z-10 rounded-2xl border border-border bg-background px-4 pt-3 pb-4">
+            <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-0.5">
+              <button
+                type="button"
+                aria-label="Browse the full playlist"
+                onClick={() => setPickerOpen(true)}
+                className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground"
+              >
+                <Menu className="size-[15px]" />
+              </button>
+              <button
+                type="button"
+                aria-label={enabled ? "Mute interface sounds" : "Enable interface sounds"}
+                aria-pressed={enabled}
+                onClick={toggle}
+                className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground"
+              >
+                {enabled ? <Volume2 className="size-[15px]" /> : <VolumeX className="size-[15px]" />}
+              </button>
             </div>
 
-            <div className="min-w-0 flex-1 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="min-w-0 break-words font-space text-sm font-medium text-foreground">{song.title}</p>
-                  <p className="min-w-0 break-words font-mono text-[11px] text-muted-foreground">{song.artist}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <button
-                    type="button"
-                    aria-label="Browse the full playlist"
-                    onClick={() => setPickerOpen(true)}
-                    className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                  >
-                    <Menu className="size-[15px]" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={enabled ? "Mute interface sounds" : "Enable interface sounds"}
-                    aria-pressed={enabled}
-                    onClick={toggle}
-                    className="inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                  >
-                    {enabled ? <Volume2 className="size-[15px]" /> : <VolumeX className="size-[15px]" />}
-                  </button>
-                </div>
-              </div>
+            <MusicCarousel songs={songs} current={currentSongIndex} isPlaying={isPlaying} onPick={pickSong} onToggle={togglePlay} />
 
-              <div
-                ref={trackRef}
-                role="slider"
-                aria-label="Playback position"
-                aria-valuemin={0}
-                aria-valuemax={durationMs}
-                aria-valuenow={positionMs}
-                tabIndex={0}
-                onPointerDown={seek}
-                className="h-1.5 w-full cursor-pointer rounded-full bg-muted"
+            <div key={song.id} className="song-swap mt-1 min-w-0 text-center">
+              <p className="min-w-0 truncate font-space text-sm font-medium text-foreground">{song.title}</p>
+              <p className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{song.artist}</p>
+            </div>
+
+            <div className="mt-4 flex items-center justify-center gap-5">
+              <button
+                type="button"
+                aria-label={loop ? "Disable loop" : "Loop this song"}
+                aria-pressed={loop}
+                onClick={toggleLoop}
+                style={loop ? { color: "var(--brand-ink)" } : undefined}
+                className="music-control size-7 text-muted-foreground"
               >
-                <div
-                  className="h-full rounded-full bg-brand transition-[width] duration-150 ease-linear"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
-
-              <div className="flex items-center justify-center gap-4">
-                <button
-                  type="button"
-                  aria-label={loop ? "Disable loop" : "Loop this song"}
-                  aria-pressed={loop}
-                  onClick={toggleLoop}
-                  style={loop ? { color: "var(--brand-ink)" } : undefined}
-                  className="showcase-control size-7 text-muted-foreground"
-                >
-                  <Repeat className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Previous song"
-                  onClick={() => skipSong(-1)}
-                  className="showcase-control size-7 text-muted-foreground hover:text-foreground"
-                >
-                  <SkipBack className="size-3.5 fill-current" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={isPlaying ? "Pause" : "Play"}
-                  onClick={togglePlay}
-                  className="inline-flex size-9 items-center justify-center rounded-full bg-brand text-brand-foreground transition-transform hover:scale-105"
-                >
-                  {isPlaying ? <Pause className="size-4 fill-current" /> : <Play className="ml-0.5 size-4 fill-current" />}
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next song"
-                  onClick={() => skipSong(1)}
-                  className="showcase-control size-7 text-muted-foreground hover:text-foreground"
-                >
-                  <SkipForward className="size-3.5 fill-current" />
-                </button>
-                <button
-                  type="button"
-                  aria-label={shuffle ? "Disable smart shuffle" : "Smart shuffle"}
-                  aria-pressed={shuffle}
-                  onClick={toggleShuffle}
-                  style={shuffle ? { color: "var(--brand-ink)" } : undefined}
-                  className="showcase-control size-7 text-muted-foreground"
-                >
-                  <Shuffle className="size-3.5" />
-                </button>
-              </div>
-              {beatSync === "connecting" && (
-                <p role="status" className="text-xs text-muted-foreground">Choose this tab and enable tab audio in the browser picker.</p>
-              )}
-              {(beatSync === "retry" || (beatSync === "idle" && isPlaying)) && (
-                <button type="button" onClick={startTabAudio} className="text-xs text-muted-foreground underline underline-offset-2">
-                  Share this tab’s audio for sharper beat sync
-                </button>
-              )}
+                <Repeat className="size-3.5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Previous song"
+                onClick={() => skipSong(-1)}
+                className="music-control size-7 text-muted-foreground"
+              >
+                <SkipBack className="size-3.5 fill-current" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next song"
+                onClick={() => skipSong(1)}
+                className="music-control size-7 text-muted-foreground"
+              >
+                <SkipForward className="size-3.5 fill-current" />
+              </button>
+              <button
+                type="button"
+                aria-label={shuffle ? "Disable smart shuffle" : "Smart shuffle"}
+                aria-pressed={shuffle}
+                onClick={toggleShuffle}
+                style={shuffle ? { color: "var(--brand-ink)" } : undefined}
+                className="music-control size-7 text-muted-foreground"
+              >
+                <Shuffle className="size-3.5" />
+              </button>
             </div>
           </div>
         </ScrollReveal>

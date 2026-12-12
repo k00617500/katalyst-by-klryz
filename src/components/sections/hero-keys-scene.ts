@@ -206,7 +206,8 @@ export function createKeysScene(host: HTMLDivElement, onPress: (index: number) =
     camera.aspect = width / height;
     const half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     // Frame the row tightly (about 7.8 units wide, 3.6 tall, with room for the tilt and the bounce).
-    const distance = Math.max(3.95 / (half * camera.aspect), 2.15 / half);
+    const distance = Math.max(3.95 / (half * camera.aspect), 1.5 / half);
+    // the frame is cropped to the keys themselves, so there is no empty strip above or below them
     camera.position.set(0, 0.2, distance);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();

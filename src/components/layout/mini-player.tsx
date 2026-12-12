@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import Image from "next/image";
 import { AnimatePresence, motion, useDragControls, useMotionValue, useReducedMotion } from "motion/react";
-import { ChevronRight, Music2, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
+import { ChevronRight, Pause, Play, Repeat, Shuffle, SkipBack, SkipForward, X } from "lucide-react";
 import { useMusic } from "@/components/providers/music-provider";
+import { GradientOrb } from "@/components/ui/gradient-orb";
 
 const COLLAPSED_WIDTH = 60;
 const EXPANDED_WIDTH = 304;
@@ -27,7 +27,7 @@ function Equalizer({ playing }: { playing: boolean }) {
   );
 }
 
-const iconButton = "inline-flex size-9 items-center justify-center rounded-full text-foreground/70 transition-colors hover:bg-foreground/10 hover:text-foreground";
+const iconButton = "inline-flex size-9 items-center justify-center rounded-full text-foreground/70";
 
 /** A small floating "now playing" card that follows visitors around the site while a song is going. */
 export function MiniPlayer({ visible }: { visible: boolean }) {
@@ -165,15 +165,13 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
             animate={collapsed && isPlaying && !reduced ? { scale: [1, 1.05, 1] } : { scale: 1 }}
             transition={collapsed && isPlaying && !reduced ? { duration: 2.4, repeat: Infinity, ease: "easeInOut" } : { duration: 0.2 }}
             whileTap={{ scale: 0.94 }}
-            className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-xl bg-muted"
+            className="relative size-11 shrink-0 cursor-pointer overflow-hidden rounded-full bg-muted"
             style={{ touchAction: "none" }}
             onPointerDown={() => { dragged.current = false; }}
           >
             <AnimatePresence mode="popLayout" initial={false}>
-              <motion.div key={song.cover || song.id} className="absolute inset-0" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
-                {song.cover
-                  ? <Image src={song.cover} alt={`${song.title} cover art`} width={88} height={88} unoptimized priority className="size-full object-cover" draggable={false} />
-                  : <div className="grid size-full place-items-center text-muted-foreground"><Music2 className="size-5" aria-hidden="true" /></div>}
+              <motion.div key={song.id} className="absolute inset-0" initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+                <GradientOrb seed={song.id} cover={song.cover} title={song.title} spinning={isPlaying} size="2.75rem" />
               </motion.div>
             </AnimatePresence>
           </motion.button>
@@ -191,8 +189,8 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
           </div>
 
           <motion.button type="button" aria-label="Collapse the player to the side" tabIndex={collapsed ? -1 : 0} onClick={() => updateCollapsed(true)}
-            whileHover={{ x: 2 }} whileTap={{ scale: 0.85 }}
-            className="mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground">
+            whileTap={{ scale: 0.85 }}
+            className="mr-1 inline-flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground">
             <ChevronRight className="size-4" aria-hidden="true" />
           </motion.button>
         </div>
@@ -207,10 +205,10 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
                 if (event.key === "ArrowLeft") seekToRatio(Math.max(0, ratio - 0.05));
               }}
               className="group relative flex h-5 flex-1 cursor-pointer touch-none items-center">
-              <div className="h-1 w-full overflow-hidden rounded-full bg-foreground/15 transition-[height] duration-150 group-hover:h-1.5">
+              <div className="h-1 w-full overflow-hidden rounded-full bg-foreground/15">
                 <div className="h-full rounded-full bg-foreground/80" style={{ width: `${ratio * 100}%`, transition: scrub !== null ? "none" : "width 150ms linear" }} />
               </div>
-              <span aria-hidden="true" className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground transition-[opacity,transform] ${scrub !== null ? "scale-125 opacity-100" : "scale-75 opacity-0 group-hover:opacity-100"}`} style={{ left: `${ratio * 100}%` }} />
+              <span aria-hidden="true" className={`absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground transition-[opacity,transform] ${scrub !== null ? "scale-125 opacity-100" : "scale-75 opacity-0"}`} style={{ left: `${ratio * 100}%` }} />
             </div>
             <span className="w-9 font-mono text-[10px] text-muted-foreground tabular-nums">-{formatTime(durationMs - shownPosition)}</span>
           </div>
@@ -222,7 +220,7 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
             <motion.button type="button" aria-label="Previous song" onClick={() => skipSong(-1)} whileTap={{ scale: 0.85, x: -3 }} className={iconButton}>
               <SkipBack className="size-[18px] fill-current" aria-hidden="true" />
             </motion.button>
-            <motion.button type="button" aria-label={isPlaying ? "Pause" : "Play"} onClick={togglePlay} whileHover={{ scale: 1.06 }} whileTap={{ scale: 0.9 }}
+            <motion.button type="button" aria-label={isPlaying ? "Pause" : "Play"} onClick={togglePlay} whileTap={{ scale: 0.9 }}
               className="inline-flex size-11 items-center justify-center rounded-full bg-foreground text-background">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={isPlaying ? "pause" : "play"} initial={{ scale: 0.5, opacity: 0, rotate: -40 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} exit={{ scale: 0.5, opacity: 0, rotate: 40 }} transition={{ duration: 0.16 }} className="flex">
