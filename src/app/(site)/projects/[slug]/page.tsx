@@ -84,7 +84,7 @@ export default async function ProjectPage({
   const isBeta = betaProjects.has(project.slug);
   const customCopy = liveAccessCopy[project.slug];
   const cs = project.caseStudy;
-  const related = projects.filter((p) => p.slug !== project.slug).slice(0, 2);
+  const related = projects.filter((p) => p.slug !== project.slug).slice(0, 3);
 
   return (
     <>
@@ -328,12 +328,12 @@ export default async function ProjectPage({
 
       {related.length > 0 && (
         <section className="container-page section-y border-t border-border/60">
-          <h2 className="mb-10 text-2xl font-medium tracking-tight">
+          <h2 className="mb-8 text-xl font-medium tracking-tight md:text-2xl">
             Related Projects
           </h2>
-          <div className="grid gap-6 md:grid-cols-2">
+          <div className="grid max-w-5xl gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
             {related.map((p) => (
-              <ProjectCard key={p.slug} project={p} />
+              <ProjectCard key={p.slug} project={p} compact />
             ))}
           </div>
         </section>
