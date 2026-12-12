@@ -178,7 +178,7 @@ export default async function ProjectPage({
         <MockupCarousel title={project.title} mockups={mockups} />
       ) : (
         <section className="px-6 md:px-10">
-          <ScrollReveal className="relative mx-auto aspect-video w-full max-w-[760px] overflow-hidden rounded-lg border border-border bg-muted">
+          <ScrollReveal className="relative mx-auto aspect-video w-full max-w-[760px] overflow-hidden rounded-lg bg-muted">
             <Image
               src={project.thumbnail}
               alt={project.title}
@@ -273,7 +273,7 @@ export default async function ProjectPage({
             {project.technologies.map((t) => (
               <span
                 key={t}
-                className="rounded-md border border-border px-3 py-1 font-mono text-xs"
+                className="rounded-md bg-muted px-3 py-1 font-mono text-xs"
               >
                 {t}
               </span>
@@ -368,7 +368,7 @@ export default async function ProjectPage({
       )}
 
       {related.length > 0 && (
-        <section className="mx-auto w-full max-w-[1100px] border-t border-border/60 px-6 py-12 md:px-10 md:py-16">
+        <section className="mx-auto w-full max-w-[1100px] px-6 py-12 md:px-10 md:py-16">
           <h2 className="mb-6 text-xl font-medium tracking-tight">Related Projects</h2>
           <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
             {related.map((p) => (
