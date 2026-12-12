@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import { GlowPageHeader } from "@/components/sections/glow-page-header";
 import { ProjectsGrid } from "@/components/projects/projects-grid";
 import { projects } from "@/data/projects";
+import { NootHighlights } from "@/components/projects/noot-highlights";
 
 export const metadata: Metadata = {
   title: "Projects",
@@ -27,6 +28,8 @@ export default function ProjectsPage() {
         description="A record of what I've designed, built, and shipped — from government-backed project management systems to startup platforms."
         marqueeItems={marqueeCategories}
       />
+
+      <NootHighlights />
 
       <section className="container-page section-y border-t border-border/60">
         <ProjectsGrid projects={projects} />

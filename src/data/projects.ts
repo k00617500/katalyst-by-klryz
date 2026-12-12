@@ -2,6 +2,41 @@ import type { Project } from "@/types/project";
 
 const projectEntries: Project[] = [
   {
+    slug: "noot",
+    title: "Noot",
+    shortDescription:
+      "One app for your plans, money, notes and study cards — just say it and Noot sorts it.",
+    categories: ["web-development", "mobile-applications", "ui-ux-design"],
+    year: 2026,
+    featured: true,
+    technologies: ["TypeScript", "Next.js", "React", "Tailwind CSS", "Supabase", "PostgreSQL", "Capacitor", "MapLibre GL", "Gemini API"],
+    thumbnail: "/images/projects/noot/highlights/home-devices-dark-4.webp",
+    liveUrl: "https://noot-main.vercel.app",
+    overview:
+      "Noot — “Stay in Sync” — is a personal life operating system: one account and one app for the parts of a day that usually live in separate apps. Plan holds tasks, a calendar and a focus timer; Finance holds wallets, budgets, bills, goals and debts; Vault keeps notes and files; Learn turns material into flashcards with spaced repetition, quiz games and live rooms; Move, Track and Moments log health, screen time and a daily snapshot. Home pulls the numbers from each module into one view, and Ask answers questions using only the user’s own data.",
+    caseStudy: {
+      background:
+        "Planning, spending and studying are usually spread across a to-do app, a budgeting spreadsheet, a notes app and a flashcard deck, none of which know about each other. Noot puts them under one account so a day can be planned, tracked and reviewed in one place, on the web and on phones.",
+      proposedSolution:
+        "Instead of filling in forms, you say or type one sentence — “Spent 250 on lunch, and remind me to pay rent on December 10 at 9 AM” — and Noot splits it into the right records: an expense in Finance and a reminder in Plan. Nothing is saved until you confirm it. Receipts and documents work the same way, read by AI and checked by you before anything is stored.",
+      objectives: [
+        "Bring plans, money, notes, study and health into one account with a home screen of live numbers",
+        "Let people capture things by voice or a single sentence, with AI sorting them into the right module",
+        "Make studying stick with spaced-repetition flashcards, quiz modes and live study rooms",
+        "Share workspaces with a partner or a group, with roles enforced by the database",
+        "Ship one codebase to the web and to Android and iOS",
+      ],
+      designProcess:
+        "The interface is built around Noot’s lime-on-ink palette in a light and a dark theme, with one sidebar on desktop and a bottom bar on phones (Plan, Finance, Home, Learn and More) where swiping moves between modules. Every module opens on its key numbers first, so the home screen and each tab read at a glance. The app is translated into nine languages, including Filipino.",
+      developmentProcess:
+        "Built with Next.js (App Router), React and TypeScript on Tailwind CSS, with Supabase for Postgres, Auth, Storage and Realtime. Row-level security protects everyday reads and writes straight from the browser, while API routes handle anything that needs a server secret: AI, push notifications and email. AI runs on Ollama with Gemini as a backup; MapLibre GL draws the places and spending maps; and Capacitor wraps the app for Android and iOS with native plugins for steps, sleep, workouts, battery and screen time.",
+      challenges:
+        "A life OS touches a lot of personal data, so every table is guarded by row-level security and the AI assistant can only read the signed-in user’s records. Phones also go offline, so the app is a PWA with cached reads and queued inserts for tasks and expenses that sync when the connection returns.",
+      results:
+        "Noot is live on the web, with the Android and iOS builds being prepared for release. Integration tests cover finance, workspaces and the study logic, and an end-to-end script checks what voice capture saves against a running server.",
+    },
+  },
+  {
     slug: "verde",
     title: "Verde",
     shortDescription: "An AI-powered plant identification and mapping app using YOLO image recognition, focused on Philippine native and endemic species.",

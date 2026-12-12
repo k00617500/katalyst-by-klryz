@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { Project } from "@/types/project";
 
 const categoryLabels: Record<string, string> = {
@@ -12,12 +13,21 @@ const categoryLabels: Record<string, string> = {
   "creative-design": "Creative Design",
 };
 
-/** `compact` is the smaller card used for a row of related projects. */
-export function ProjectCard({ project, compact = false }: { project: Project; compact?: boolean }) {
+/** `compact` is the small version for "Related Projects": a quiet card with no outline, a short blurb and no tech tags. */
+export function ProjectCard({
+  project,
+  compact = false,
+}: {
+  project: Project;
+  compact?: boolean;
+}) {
   return (
     <Link
       href={`/projects/${project.slug}`}
-      className="group block overflow-hidden rounded-2xl border border-border bg-card transition-colors hover:border-brand"
+      className={cn(
+        "group block overflow-hidden rounded-2xl bg-card transition-colors",
+        compact ? "hover:bg-muted" : "border border-border hover:border-brand",
+      )}
     >
       <div className="relative aspect-video overflow-hidden bg-muted">
         <Image
@@ -33,19 +43,35 @@ export function ProjectCard({ project, compact = false }: { project: Project; co
           <span>{categoryLabels[project.categories[0]]}</span>
           <span>{project.year}</span>
         </div>
-        <h3 className={compact ? "text-base font-medium tracking-tight" : "text-xl font-medium tracking-tight"}>{project.title}</h3>
-        <p className={compact ? "line-clamp-2 font-space text-xs text-muted-foreground" : "font-space text-sm text-muted-foreground"}>{project.shortDescription}</p>
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {project.technologies.slice(0, compact ? 3 : 4).map((tech) => (
-            <span
-              key={tech}
-              className="rounded-md border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
-        <span className={compact ? "inline-flex items-center gap-1.5 pt-1 text-xs font-medium text-brand-ink" : "inline-flex items-center gap-1.5 pt-2 text-sm font-medium text-brand-ink"}>
+        <h3
+          className={cn(
+            "font-medium tracking-tight",
+            compact ? "text-lg" : "text-xl",
+          )}
+        >
+          {project.title}
+        </h3>
+        <p
+          className={cn(
+            "font-space text-sm text-muted-foreground",
+            compact && "line-clamp-2",
+          )}
+        >
+          {project.shortDescription}
+        </p>
+        {!compact && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {project.technologies.slice(0, 4).map((tech) => (
+              <span
+                key={tech}
+                className="rounded-md border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+              >
+                {tech}
+              </span>
+            ))}
+          </div>
+        )}
+        <span className="inline-flex items-center gap-1.5 pt-1 text-sm font-medium text-brand-ink">
           Explore
           <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1" />
         </span>
