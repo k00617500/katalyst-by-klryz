@@ -950,3 +950,36 @@ main [data-pop="out"] { opacity: 0; scale: .88; translate: 0 34px; }
 
 /* Header links are icons first; their icon is always visible (the hover pop still plays). */
 .nav-fx-collapse .nav-fx-icon { opacity: 1; scale: 1; }
+
+/* --- Projects "Highlights": the Noot showcase row (see components/projects/noot-highlights). --- */
+.noot-highlights {
+  --h: 440px; --gap: 12px; --pad: max(1.5rem, calc((100vw - 1400px) / 2 + 1.5rem));
+  --tile-bg: #eceef2; --card-bg: #ffffff; --card-fg: #111; --card-muted: #6b6f76; --card-line: #0000001a;
+  --hero-bg: #f3f3f3; --hero-fg: #111; --hero-muted: #5b5e64; --hero-line: #0000001f;
+}
+html:not([data-theme="light"]) .noot-highlights {
+  --tile-bg: #0d0d0e; --card-bg: #161617; --card-fg: #f4f4f5; --card-muted: #8b8d93; --card-line: #ffffff1f;
+  --hero-bg: #0d0d0e; --hero-fg: #f4f4f5; --hero-muted: #9a9ca2; --hero-line: #ffffff26;
+}
+@media (min-width: 768px) { .noot-highlights { --gap: 16px; --pad: max(2.5rem, calc((100vw - 1400px) / 2 + 2.5rem)); } }
+@media (min-width: 1024px) { .noot-highlights { --pad: max(4rem, calc((100vw - 1400px) / 2 + 4rem)); } }
+.noot-track { gap: calc(var(--gap) * 4); padding-inline: var(--pad); }
+.noot-panel { flex: none; height: var(--h); width: max(52rem, calc(100vw - var(--pad) * 2)); }
+@media (min-width: 768px) { .noot-panel { width: calc(100vw - var(--pad) * 2); } }
+.noot-tile { background: var(--tile-bg); }
+.noot-card { background: var(--card-bg); color: var(--card-fg); }
+.noot-caption { font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; text-transform: uppercase; }
+
+/* Screen 1: one card; the shot fills its left side and the brief sits in the same backdrop on the right. */
+.noot-hero-card { background: var(--hero-bg); color: var(--hero-fg); }
+.noot-hero-media { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; }
+.noot-hero-copy { padding: 0.5rem 1.5rem 2rem; }
+@media (min-width: 768px) {
+  .noot-hero-media { position: absolute; inset: 0 auto 0 0; width: min(66%, calc(var(--h) * 1.5)); aspect-ratio: auto; -webkit-mask-image: linear-gradient(to right, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, #000 86%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 90%, transparent); mask-composite: intersect; }
+  .noot-hero-copy { height: 100%; width: max(22rem, 34%); margin-left: auto; padding: 2.5rem 3.5rem 2.5rem 0; }
+}
+
+/* Screen 2: the brand board, stretched across the full width. */
+.noot-bento { display: flex; width: 100%; height: 100%; gap: var(--gap); }
+.noot-col { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: var(--gap); }
+.noot-block { display: flex; flex: 2 1 0; min-width: 0; flex-direction: column; gap: var(--gap); }

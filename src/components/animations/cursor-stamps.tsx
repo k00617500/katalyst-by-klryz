@@ -35,7 +35,7 @@ export function CursorStamps() {
     let cancelled = false;
     void resolveChristmas().then((value) => { if (!cancelled) christmas = value; });
     const blocked = (event: MouseEvent) => event.target instanceof Element &&
-      !!event.target.closest("a, button, input, textarea, select, [contenteditable], [role=button], [role=slider], header, img, svg, p, h1, h2, h3, h4, span, li, label, canvas, .hero-playground");
+      !!event.target.closest("a, button, input, textarea, select, [contenteditable], [role=button], [role=slider], header, img, svg, p, h1, h2, h3, h4, span, li, label, canvas, .hero-playground, [data-no-stamps]");
     const stop = () => { last = null; };
     const down = (event: MouseEvent) => {
       if (!media.matches || event.button !== 0 || blocked(event) || !window.getSelection()?.isCollapsed) return;

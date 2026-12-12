@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   images: {
     // The Playground includes a 66 MB original PNG.
     maximumResponseBody: 100_000_000,
+    // 90 keeps the Noot product shots on the Projects page sharp.
+    qualities: [75, 90],
     remotePatterns: [
       { protocol: "https", hostname: "vemxhbrbdkojmuhatymo.supabase.co" },
       { protocol: "https", hostname: "i.scdn.co" },
