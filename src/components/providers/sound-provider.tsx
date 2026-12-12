@@ -11,7 +11,8 @@ const SoundContext = createContext<{
   playNote: (frequency: number, click: boolean) => void;
   playKey: (key: number, volume: number, deep?: boolean) => void;
   playShuffle: (words: number, startDelay: number, revealSpan: number) => void;
-  playGreeting: (step: number, total: number) => void;
+  /** Plays the greeting note; returns false when the browser still keeps audio locked, so nothing was heard. */
+  playGreeting: (step: number, total: number) => boolean;
 }>({
   enabled: true,
   locked: false,
@@ -19,12 +20,12 @@ const SoundContext = createContext<{
   playNote: () => {},
   playKey: () => {},
   playShuffle: () => {},
-  playGreeting: () => {},
+  playGreeting: () => false,
 });
 const SOUND_KEY = "katalyst-sound";
 const SOUND_EVENT = "katalyst-sound-change";
 /** Gestures a browser accepts as permission to start audio (touch devices need the finished tap). */
-export const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
+export const UNLOCK_EVENTS = ["pointerdown", "pointerup", "mousedown", "mouseup", "touchstart", "touchmove", "touchend", "click", "keydown", "keyup", "wheel"] as const;
 let memoryPreference = true;
 
 // A stable pseudo-random number in [0, 1) for a given key id.
@@ -298,7 +299,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     }
     if (enabledRef.current && audio.current?.state === "suspended") void audio.current.resume().catch(() => {});
     const context = running();
-    if (!context) return;
+    if (!context) return false;
     const now = context.currentTime;
     const PENTATONIC = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
     const freq = 330 * PENTATONIC[step % 5] * 2 ** Math.floor(step / 5);
@@ -330,6 +331,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     // the shine: a quick rising sparkle of air under the note
     burst(context, now, { freq: 3500, to: 9000, q: 0.8, gain: last ? 0.05 : 0.03, attack: 0.05, duration: 0.28, out });
     window.setTimeout(() => out.disconnect(), last ? 1700 : 900);
+    return true;
   }, [running, burst, makeContext]);
 
   const playTick = useCallback((volume: number) => {
@@ -491,7 +493,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     document.addEventListener("touchstart", pinch, { capture: true, passive: true });
     document.addEventListener("touchmove", pinch, { capture: true, passive: true });
     // iOS and Android only count a finished tap (touchend / click) as permission to play sound.
-    UNLOCK_EVENTS.forEach((name) => document.addEventListener(name, unlock, true));
+    UNLOCK_EVENTS.forEach((name) => document.addEventListener(name, unlock, { capture: true, passive: true }));
     document.addEventListener("pointerover", hover);
     document.addEventListener("click", click, true);
     document.addEventListener("keydown", typing, true);

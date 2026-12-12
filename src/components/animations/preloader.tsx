@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
-import { UNLOCK_EVENTS, useSound } from "@/components/providers/sound-provider";
+import { useSound } from "@/components/providers/sound-provider";
 import { holdEffects, releaseEffects } from "./ready";
 
 /** Shown one after another while the site loads: English, Spanish, Mandarin, French, Japanese, Korean, German, Italian, Filipino. */
@@ -29,11 +29,6 @@ export function Preloader() {
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
   const { playGreeting, locked } = useSound();
-  const [touch, setTouch] = useState(false);
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the device type once on the client
-    setTouch(window.matchMedia("(pointer: coarse)").matches);
-  }, []);
 
   useLayoutEffect(() => {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) holdEffects();
@@ -70,23 +65,20 @@ export function Preloader() {
     return () => controls.stop();
   }, [progress]);
 
-  // a soft note for every greeting (silent when muted or while the browser still keeps audio locked)
+  // A soft note for every greeting. A browser keeps audio locked until the visitor's first tap, click, key press, swipe
+  // or scroll (the sound provider opens it on any of them); the moment it opens, the greeting on screen plays right away.
   const indexRef = useRef(0);
+  const missedRef = useRef(false);
   useEffect(() => {
     indexRef.current = index;
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) playGreeting(index, GREETINGS.length);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    missedRef.current = !playGreeting(index, GREETINGS.length);
   }, [index, playGreeting]);
-
-  // Browsers only unlock sound after a click, tap or key press (phones need the finished tap): the first one during
-  // the loading screen opens the sound and plays the greeting that is showing, so the notes start right away.
   useEffect(() => {
-    const unlock = () => {
-      window.setTimeout(() => playGreeting(indexRef.current, GREETINGS.length), 60);
-      UNLOCK_EVENTS.forEach((name) => document.removeEventListener(name, unlock, true));
-    };
-    UNLOCK_EVENTS.forEach((name) => document.addEventListener(name, unlock, true));
-    return () => UNLOCK_EVENTS.forEach((name) => document.removeEventListener(name, unlock, true));
-  }, [playGreeting]);
+    if (locked || !missedRef.current) return;
+    missedRef.current = false;
+    playGreeting(indexRef.current, GREETINGS.length);
+  }, [locked, playGreeting]);
 
   return (
     <AnimatePresence>
@@ -129,23 +121,6 @@ export function Preloader() {
               </motion.div>
             </AnimatePresence>
           </motion.div>
-          {/* the browser keeps sound locked until the first tap, click or key press */}
-          <AnimatePresence>
-            {locked && (
-              <motion.p
-                key="sound-hint"
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 bottom-0 px-6 text-center text-xs tracking-wide text-muted-foreground sm:text-sm"
-                style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1.75rem)" }}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 0.8 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-              >
-                {touch ? "Tap for sound" : "Click or press a key for sound"}
-              </motion.p>
-            )}
-          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>
