@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Space_Grotesk, DM_Sans, Inter, Gelasio, Instrument_Sans } from "next/font/google";
+import { Geist, Geist_Mono, Space_Grotesk, DM_Sans, Inter, Gelasio, Instrument_Sans, Google_Sans } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -47,6 +47,13 @@ const gelasio = Gelasio({
 const instrumentSans = Instrument_Sans({
   variable: "--font-instrument",
   subsets: ["latin"],
+});
+
+// The loading screen greets in 9 languages; Google Sans covers the Latin-script ones.
+const googleSans = Google_Sans({
+  variable: "--font-google-sans",
+  subsets: ["latin"],
+  weight: ["400"],
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -103,6 +110,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         inter.variable,
         gelasio.variable,
         instrumentSans.variable,
+        googleSans.variable,
         "font-sans",
       )}
     >
