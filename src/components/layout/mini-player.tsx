@@ -139,7 +139,7 @@ export function MiniPlayer({ visible }: { visible: boolean }) {
         borderBottomLeftRadius: 12,
       }}
             transition={transition}
-      className="music-panel group fixed bottom-4 z-[60] overflow-hidden rounded-xl border border-white/30 bg-white/10 shadow-[0_10px_40px_rgba(0,0,0,0.22),inset_0_1px_0_rgba(255,255,255,0.45),inset_0_-1px_0_rgba(255,255,255,0.08)] backdrop-blur-2xl backdrop-saturate-[1.8] backdrop-brightness-110 dark:border-white/15 dark:bg-white/[0.06]"
+      className="music-panel group fixed bottom-4 z-[60] overflow-hidden rounded-xl bg-white/25 backdrop-blur-2xl backdrop-saturate-150 dark:bg-white/[0.06]"
       style={{ x, y, pointerEvents: visible ? "auto" : "none", touchAction: collapsed ? "none" : undefined }}
     >
       {collapsed && (

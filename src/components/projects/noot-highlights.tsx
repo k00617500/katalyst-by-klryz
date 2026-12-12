@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Expand, Mic, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Expand, Mic, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NOOT_URL = "https://noot-main.vercel.app";
@@ -163,7 +163,7 @@ function Hero({ onOpen, className }: { onOpen: (index: number) => void; classNam
         <p className="mt-6 font-mono text-[10px] tracking-[0.18em] text-[var(--hero-muted)] uppercase">Built with</p>
         <ul className="mt-2.5 flex max-w-sm flex-wrap gap-1.5">
           {STACK.map((tag) => (
-            <li key={tag} className="rounded-md border border-[var(--hero-line)] px-2.5 py-1 font-mono text-[11px] text-[var(--hero-fg)]">
+            <li key={tag} className="rounded-md bg-[var(--hero-line)] px-2.5 py-1 font-mono text-[11px] text-[var(--hero-fg)]">
               {tag}
             </li>
           ))}
@@ -175,8 +175,7 @@ function Hero({ onOpen, className }: { onOpen: (index: number) => void; classNam
             rel="noopener noreferrer"
             className="group inline-flex w-fit items-center gap-2 rounded-full bg-[#a8d63a] px-5 py-2.5 text-sm font-semibold text-[#14230a] transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
           >
-            Visit Noot
-            <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+            Visit
           </a>
           <ExploreLink />
         </div>
@@ -190,7 +189,6 @@ function ExploreLink({ className }: { className?: string }) {
   return (
     <Link href={ARTICLE} className={cn("group inline-flex items-center gap-1.5 text-lg font-medium text-[#4d6a0f] transition-colors hover:text-[#14230a] dark:text-[#a8d63a] dark:hover:text-[#d6f28a]", className)}>
       Explore
-      <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
     </Link>
   );
 }
@@ -209,7 +207,7 @@ function VoiceCard() {
       </div>
       <ul className="flex flex-wrap gap-1.5 text-[11px] font-semibold">
         <li className="rounded-full bg-[#a8d63a] px-2.5 py-1 text-[#14230a]">Finance · ₱250 lunch</li>
-        <li className="rounded-full border border-[var(--card-line)] px-2.5 py-1">Plan · Rent, Dec 10, 9:00 AM</li>
+        <li className="rounded-full bg-[var(--card-line)] px-2.5 py-1">Plan · Rent, Dec 10, 9:00 AM</li>
       </ul>
     </div>
   );
@@ -269,11 +267,8 @@ function Bento({ onOpen }: { onOpen: (index: number) => void }) {
             Noot sorts it.
           </span>
           <span className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <a href={NOOT_URL} target="_blank" rel="noopener noreferrer" className="group inline-flex w-fit items-center gap-2 rounded-full bg-[#0b0f07] py-1 pr-1 pl-4 text-[11px] font-semibold tracking-wider text-white uppercase">
-              Visit Noot
-              <span className="grid size-7 place-items-center rounded-full bg-white text-black transition-transform group-hover:translate-x-0.5">
-                <ArrowRight className="size-4" />
-              </span>
+            <a href={NOOT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center rounded-full bg-[#0b0f07] px-5 py-2.5 text-[11px] font-semibold tracking-wider text-white uppercase">
+              Visit
             </a>
             <ExploreLink className="!text-[#14230a] hover:!text-black" />
           </span>

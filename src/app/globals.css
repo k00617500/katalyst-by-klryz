@@ -946,11 +946,11 @@ html:not([data-theme="light"]) .noot-highlights {
 .noot-panel { flex: none; height: var(--h); width: max(52rem, calc(100vw - var(--pad) * 2)); }
 @media (min-width: 768px) { .noot-panel { width: calc(100vw - var(--pad) * 2); } }
 .noot-tile { background: var(--tile-bg); }
-.noot-card { background: var(--card-bg); color: var(--card-fg); border: 1px solid var(--card-line); }
+.noot-card { background: var(--card-bg); color: var(--card-fg); }
 .noot-caption { font-weight: 800; letter-spacing: -0.01em; line-height: 1.05; text-transform: uppercase; }
 
 /* Screen 1: one card; the shot fills its left side and the brief sits in the same backdrop on the right. */
-.noot-hero-card { background: var(--hero-bg); color: var(--hero-fg); border: 1px solid var(--hero-line); }
+.noot-hero-card { background: var(--hero-bg); color: var(--hero-fg); }
 .noot-hero-media { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; }
 .noot-hero-copy { padding: 0.5rem 1.5rem 2rem; }
 @media (min-width: 768px) {

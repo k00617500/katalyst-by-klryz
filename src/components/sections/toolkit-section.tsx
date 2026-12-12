@@ -186,7 +186,7 @@ export function ToolkitSection() {
         </ScrollReveal>
 
         <ScrollReveal y={0} className="relative isolate w-full shrink-0 lg:w-[380px]">
-          <div ref={panelRef} className="music-panel relative z-10 rounded-2xl border border-border bg-background px-4 pt-3 pb-3.5">
+          <div ref={panelRef} className="music-panel relative z-10 rounded-2xl bg-foreground/[0.04] px-4 pt-3 pb-3.5">
             <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-0.5">
               <button
                 type="button"

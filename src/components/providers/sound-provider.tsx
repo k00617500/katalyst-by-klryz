@@ -1,10 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 
 const SoundContext = createContext<{
   enabled: boolean;
+  /** True while sound is on but the browser still keeps audio locked (until the first tap, click or key press). */
+  locked: boolean;
   toggle: () => void;
   playNote: (frequency: number, click: boolean) => void;
   playKey: (key: number, volume: number, deep?: boolean) => void;
@@ -12,6 +14,7 @@ const SoundContext = createContext<{
   playGreeting: (step: number, total: number) => void;
 }>({
   enabled: true,
+  locked: false,
   toggle: () => {},
   playNote: () => {},
   playKey: () => {},
@@ -20,6 +23,8 @@ const SoundContext = createContext<{
 });
 const SOUND_KEY = "katalyst-sound";
 const SOUND_EVENT = "katalyst-sound-change";
+/** Gestures a browser accepts as permission to start audio (touch devices need the finished tap). */
+export const UNLOCK_EVENTS = ["pointerdown", "pointerup", "touchend", "click", "keydown"] as const;
 let memoryPreference = true;
 
 // A stable pseudo-random number in [0, 1) for a given key id.
@@ -49,20 +54,30 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   const lastHover = useRef(0);
   const noise = useRef<AudioBuffer | null>(null);
 
+  const [locked, setLocked] = useState(true);
+  // One place that makes the AudioContext, so `locked` always follows its state.
+  const makeContext = useCallback(() => {
+    const context = new AudioContext();
+    const sync = () => setLocked(context.state !== "running");
+    context.addEventListener("statechange", sync);
+    sync();
+    return (audio.current = context);
+  }, []);
+
   // Browsers unlock audio inside a user gesture, including a click on empty space.
   const unlock = useCallback(() => {
     if (!enabledRef.current) return;
     try {
-      const context = !audio.current || audio.current.state === "closed" ? (audio.current = new AudioContext()) : audio.current;
+      const context = !audio.current || audio.current.state === "closed" ? makeContext() : audio.current;
       if (context.state === "suspended") void context.resume().catch(() => {});
     } catch { /* Web Audio may not be available. */ }
-  }, []);
+  }, [makeContext]);
 
   const play = useCallback(async (click: boolean) => {
     if (!enabledRef.current) return;
     try {
       const context = !audio.current || audio.current.state === "closed"
-        ? (click ? (audio.current = new AudioContext()) : null)
+        ? (click ? makeContext() : null)
         : audio.current;
       if (!context) return;
       if (context.state === "suspended" && click) await context.resume();
@@ -82,13 +97,13 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       oscillator.stop(now + 0.09);
       oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
     } catch { /* Sound is optional on browsers without Web Audio. */ }
-  }, []);
+  }, [makeContext]);
 
   const playNote = useCallback((frequency: number, click: boolean) => {
     if (!enabledRef.current) return;
     try {
       const context = !audio.current || audio.current.state === "closed"
-        ? (click ? (audio.current = new AudioContext()) : null)
+        ? (click ? makeContext() : null)
         : audio.current;
       if (!context) return;
       if (context.state === "suspended" && click) void context.resume();
@@ -112,7 +127,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
         oscillator.onended = () => { oscillator.disconnect(); partialGain.disconnect(); };
       });
     } catch { /* Sound is optional on browsers without Web Audio. */ }
-  }, []);
+  }, [makeContext]);
 
   const running = useCallback(() => {
     const context = audio.current;
@@ -279,7 +294,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     // Nothing has been clicked yet on a fresh visit, so the browser may keep audio locked: still try to open it
     // (it works when the browser already trusts the site), and stay quiet until it is running.
     if (enabledRef.current && (!audio.current || audio.current.state === "closed")) {
-      try { audio.current = new AudioContext(); } catch { /* Web Audio may not be available. */ }
+      try { makeContext(); } catch { /* Web Audio may not be available. */ }
     }
     if (enabledRef.current && audio.current?.state === "suspended") void audio.current.resume().catch(() => {});
     const context = running();
@@ -315,7 +330,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     // the shine: a quick rising sparkle of air under the note
     burst(context, now, { freq: 3500, to: 9000, q: 0.8, gain: last ? 0.05 : 0.03, attack: 0.05, duration: 0.28, out });
     window.setTimeout(() => out.disconnect(), last ? 1700 : 900);
-  }, [running, burst]);
+  }, [running, burst, makeContext]);
 
   const playTick = useCallback((volume: number) => {
     const context = running();
@@ -475,8 +490,8 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     window.addEventListener("resize", hush);
     document.addEventListener("touchstart", pinch, { capture: true, passive: true });
     document.addEventListener("touchmove", pinch, { capture: true, passive: true });
-    document.addEventListener("pointerdown", unlock, true);
-    document.addEventListener("keydown", unlock, true);
+    // iOS and Android only count a finished tap (touchend / click) as permission to play sound.
+    UNLOCK_EVENTS.forEach((name) => document.addEventListener(name, unlock, true));
     document.addEventListener("pointerover", hover);
     document.addEventListener("click", click, true);
     document.addEventListener("keydown", typing, true);
@@ -491,8 +506,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener("resize", hush);
       document.removeEventListener("touchstart", pinch, true);
       document.removeEventListener("touchmove", pinch, true);
-      document.removeEventListener("pointerdown", unlock, true);
-      document.removeEventListener("keydown", unlock, true);
+      UNLOCK_EVENTS.forEach((name) => document.removeEventListener(name, unlock, true));
       document.removeEventListener("pointerover", hover);
       document.removeEventListener("click", click, true);
       document.removeEventListener("keydown", typing, true);
@@ -510,7 +524,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [enabled]);
 
   useEffect(() => () => { void audio.current?.close().catch(() => {}); }, []);
-  return <SoundContext.Provider value={{ enabled, toggle, playNote, playKey, playShuffle, playGreeting }}>{children}</SoundContext.Provider>;
+  return <SoundContext.Provider value={{ enabled, locked: locked && enabled, toggle, playNote, playKey, playShuffle, playGreeting }}>{children}</SoundContext.Provider>;
 }
 
 export function useSound() {
