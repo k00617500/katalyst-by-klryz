@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from "motion/react";
-import { useSound } from "@/components/providers/sound-provider";
+import { UNLOCK_EVENTS, useSound } from "@/components/providers/sound-provider";
 import { holdEffects, releaseEffects } from "./ready";
 
 /** Shown one after another while the site loads: English, Spanish, Mandarin, French, Japanese, Korean, German, Italian, Filipino. */
@@ -28,7 +28,12 @@ const TOTAL_MS = GREETINGS.length * STEP_MS + LAST_HOLD_MS;
 export function Preloader() {
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
-  const { playGreeting } = useSound();
+  const { playGreeting, locked } = useSound();
+  const [touch, setTouch] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the device type once on the client
+    setTouch(window.matchMedia("(pointer: coarse)").matches);
+  }, []);
 
   useLayoutEffect(() => {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) holdEffects();
@@ -72,20 +77,15 @@ export function Preloader() {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) playGreeting(index, GREETINGS.length);
   }, [index, playGreeting]);
 
-  // Browsers only unlock sound after a click, tap or key press: the first one during the loading screen
-  // opens the sound and plays the greeting that is showing, so the notes start right away.
+  // Browsers only unlock sound after a click, tap or key press (phones need the finished tap): the first one during
+  // the loading screen opens the sound and plays the greeting that is showing, so the notes start right away.
   useEffect(() => {
     const unlock = () => {
       window.setTimeout(() => playGreeting(indexRef.current, GREETINGS.length), 60);
-      document.removeEventListener("pointerdown", unlock, true);
-      document.removeEventListener("keydown", unlock, true);
+      UNLOCK_EVENTS.forEach((name) => document.removeEventListener(name, unlock, true));
     };
-    document.addEventListener("pointerdown", unlock, true);
-    document.addEventListener("keydown", unlock, true);
-    return () => {
-      document.removeEventListener("pointerdown", unlock, true);
-      document.removeEventListener("keydown", unlock, true);
-    };
+    UNLOCK_EVENTS.forEach((name) => document.addEventListener(name, unlock, true));
+    return () => UNLOCK_EVENTS.forEach((name) => document.removeEventListener(name, unlock, true));
   }, [playGreeting]);
 
   return (
@@ -98,7 +98,7 @@ export function Preloader() {
           transition={{ duration: 0.6, ease: "easeInOut" }}
         >
           {/* greetings crossfade in the same spot, so the screen is never empty between two of them */}
-          <motion.div className="relative h-40 w-full text-center" aria-live="off" style={{ color: tint }}>
+          <motion.div className="relative h-40 w-full max-w-3xl text-center sm:h-48" aria-live="off" style={{ color: tint }}>
             <AnimatePresence>
               <motion.div
                 key={index}
@@ -111,7 +111,7 @@ export function Preloader() {
                 {/* a bright band of light sweeps across each greeting, on top of a soft glow; all of it follows the text colour */}
                 <motion.span
                   dir="auto"
-                  className="bg-clip-text text-3xl tracking-wide sm:text-4xl"
+                  className="bg-clip-text text-[clamp(1.875rem,9vw,2.25rem)] tracking-wide sm:text-5xl lg:text-6xl"
                   style={{
                     fontFamily: "var(--font-google-sans), 'Google Sans', sans-serif",
                     WebkitTextFillColor: "transparent",
@@ -129,6 +129,23 @@ export function Preloader() {
               </motion.div>
             </AnimatePresence>
           </motion.div>
+          {/* the browser keeps sound locked until the first tap, click or key press */}
+          <AnimatePresence>
+            {locked && (
+              <motion.p
+                key="sound-hint"
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-0 px-6 text-center text-xs tracking-wide text-muted-foreground sm:text-sm"
+                style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 1.75rem)" }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 0.8 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.3 }}
+              >
+                {touch ? "Tap for sound" : "Click or press a key for sound"}
+              </motion.p>
+            )}
+          </AnimatePresence>
         </motion.div>
       )}
     </AnimatePresence>
