@@ -9,12 +9,14 @@ const SoundContext = createContext<{
   playNote: (frequency: number, click: boolean) => void;
   playKey: (key: number, volume: number, deep?: boolean) => void;
   playShuffle: (words: number, startDelay: number, revealSpan: number) => void;
+  playGreeting: (step: number, total: number) => void;
 }>({
   enabled: true,
   toggle: () => {},
   playNote: () => {},
   playKey: () => {},
   playShuffle: () => {},
+  playGreeting: () => {},
 });
 const SOUND_KEY = "katalyst-sound";
 const SOUND_EVENT = "katalyst-sound-change";
@@ -271,6 +273,50 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     window.setTimeout(() => out.disconnect(), (end - now + 1.5) * 1000);
   }, [running, burst, keyBus]);
 
+  // The loading screen: each greeting gets a soft glassy note, climbing a pentatonic scale across the sequence,
+  // with a little shimmer of air. The last one lands as a two-note chime.
+  const playGreeting = useCallback((step: number, total: number) => {
+    // Nothing has been clicked yet on a fresh visit, so the browser may keep audio locked: still try to open it
+    // (it works when the browser already trusts the site), and stay quiet until it is running.
+    if (enabledRef.current && (!audio.current || audio.current.state === "closed")) {
+      try { audio.current = new AudioContext(); } catch { /* Web Audio may not be available. */ }
+    }
+    if (enabledRef.current && audio.current?.state === "suspended") void audio.current.resume().catch(() => {});
+    const context = running();
+    if (!context) return;
+    const now = context.currentTime;
+    const PENTATONIC = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3];
+    const freq = 330 * PENTATONIC[step % 5] * 2 ** Math.floor(step / 5);
+    const last = step === total - 1;
+    const notes: Array<[number, number]> = last ? [[freq, 0], [freq * 1.5, 0.11]] : [[freq, 0]];
+    const out = context.createGain();
+    out.gain.value = 1;
+    out.connect(context.destination);
+    notes.forEach(([note, delay]) => {
+      const at = now + delay;
+      const env = context.createGain();
+      const decay = last ? 1.3 : 0.55;
+      env.gain.setValueAtTime(0.0001, at);
+      env.gain.exponentialRampToValueAtTime(last ? 0.09 : 0.06, at + 0.008);
+      env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+      env.connect(out);
+      [[1, 1], [2.76, 0.22], [5.4, 0.08]].forEach(([ratio, level]) => {
+        const partial = context.createOscillator();
+        const partialGain = context.createGain();
+        partial.type = "sine";
+        partial.frequency.value = note * ratio;
+        partialGain.gain.value = level;
+        partial.connect(partialGain).connect(env);
+        partial.start(at);
+        partial.stop(at + decay + 0.05);
+        partial.onended = () => { partial.disconnect(); partialGain.disconnect(); };
+      });
+    });
+    // the shine: a quick rising sparkle of air under the note
+    burst(context, now, { freq: 3500, to: 9000, q: 0.8, gain: last ? 0.05 : 0.03, attack: 0.05, duration: 0.28, out });
+    window.setTimeout(() => out.disconnect(), last ? 1700 : 900);
+  }, [running, burst]);
+
   const playTick = useCallback((volume: number) => {
     const context = running();
     if (!context) return;
@@ -464,7 +510,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [enabled]);
 
   useEffect(() => () => { void audio.current?.close().catch(() => {}); }, []);
-  return <SoundContext.Provider value={{ enabled, toggle, playNote, playKey, playShuffle }}>{children}</SoundContext.Provider>;
+  return <SoundContext.Provider value={{ enabled, toggle, playNote, playKey, playShuffle, playGreeting }}>{children}</SoundContext.Provider>;
 }
 
 export function useSound() {

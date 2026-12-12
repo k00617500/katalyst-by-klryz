@@ -39,16 +39,10 @@ export function HeroSection() {
       });
 
       tl.fromTo(
-        "[data-hero-eyebrow]",
-        { opacity: 0, y: 16 },
-        { opacity: 1, y: 0, duration: 0.6 },
+        "[data-hero-line]",
+        { opacity: 0, y: "110%" },
+        { opacity: 1, y: "0%", duration: 0.9, stagger: 0.1 },
       )
-        .fromTo(
-          "[data-hero-line]",
-          { opacity: 0, y: "110%" },
-          { opacity: 1, y: "0%", duration: 0.9, stagger: 0.1 },
-          "-=0.2",
-        )
         .fromTo(
           "[data-hero-sub]",
           { opacity: 0, y: 20 },
@@ -75,7 +69,7 @@ export function HeroSection() {
 
       gsap.to("[data-marquee-track]", {
         xPercent: -50,
-        duration: 22,
+        duration: 44,
         ease: "none",
         repeat: -1,
       });
@@ -98,26 +92,16 @@ export function HeroSection() {
         className="pointer-events-none absolute bottom-0 left-[-10%] size-[50vw] max-w-[600px] rounded-full bg-accent-cyan/10 blur-[150px]"
       />
 
-      <div className="container-page relative flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center md:gap-4 md:py-6">
-        <span
-          data-hero-eyebrow
-          className="max-w-3xl font-mono text-xs leading-relaxed tracking-[0.2em] text-accent-cyan uppercase"
-        >
-          {profile.headline}
-        </span>
-
-        <h1 aria-label={profile.heroHeadline} className="font-hero max-w-5xl text-[clamp(2.5rem,min(6.4vw,8.2svh),5.5rem)] leading-[1.06] font-semibold tracking-tight">
+      <div className="container-page relative flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center md:gap-3 md:py-4">
+        <h1 aria-label={profile.heroHeadline} className="font-hero max-w-6xl text-[clamp(1.7rem,min(9.4vw,11.5svh),6.75rem)] leading-[1.06] font-semibold tracking-tight">
           <span className="block overflow-hidden pb-1">
             <span data-hero-line className="block">
-              Building ideas
+              Building ideas into
             </span>
           </span>
           <span className="block overflow-hidden pb-1">
-            <span data-hero-line className="block">into digital</span>
-          </span>
-          <span className="block overflow-hidden pb-1">
-            <span data-hero-line className="brand-gradient-text block">
-              experiences.
+            <span data-hero-line className="block">
+              digital <span className="brand-gradient-text">experiences.</span>
             </span>
           </span>
         </h1>
@@ -141,9 +125,8 @@ export function HeroSection() {
             </MagneticButton>
           </div>
           <div data-hero-cta>
-            <Button asChild size="lg" variant="ghost" className="glass-button rounded-full px-5">
+            <Button asChild size="lg" variant="outline" className="rounded-full px-7">
               <Link href={profile.resumeUrl} target="_blank" onClick={() => track("resume_download")}>
-                <span className="glass-shine" aria-hidden />
                 Download Résumé
               </Link>
             </Button>
@@ -153,9 +136,11 @@ export function HeroSection() {
         <HeroKeys />
       </div>
 
+      {/* The bottom strip is frosted glass: translucent and blurred, so the hero's glow shows softly through, in light and dark. */}
+      <div className="relative z-10 border-t border-border/60 bg-foreground/[0.045] backdrop-blur-xl backdrop-saturate-150">
       <div
         data-hero-cta
-        className="relative z-10 flex items-center gap-2 border-t border-border/60 py-3 pl-6 font-mono text-xs text-muted-foreground md:pl-10 lg:pl-16"
+        className="flex items-center gap-2 py-3 pl-6 font-mono text-xs text-muted-foreground md:pl-10 lg:pl-16"
       >
         <ArrowDown className="size-3.5 animate-bounce" />
         Scroll to explore
@@ -163,7 +148,7 @@ export function HeroSection() {
 
       <div
         aria-hidden="true"
-        className="relative z-10 overflow-hidden border-t border-border/60 py-3"
+        className="overflow-hidden border-t border-border/60 py-3"
       >
         <div
           data-marquee-track
@@ -179,6 +164,7 @@ export function HeroSection() {
             </span>
           ))}
         </div>
+      </div>
       </div>
     </section>
   );

@@ -790,27 +790,6 @@ html[data-theme="light"] .ac-category { color: #b34a00; }
   .xbox-more { font-size: .875rem; }
 }
 
-/* Liquid glass: an almost clear body that bends the colours behind it, a lit rim that is brightest on two
-   opposite corners, and a curved glare on top. No drop shadow. */
-.glass-button { position: relative; isolation: isolate; overflow: hidden; border: 0; background: linear-gradient(180deg, #ffffff17, #ffffff08 50%, #ffffff14); backdrop-filter: blur(6px) saturate(1.8) brightness(1.1); -webkit-backdrop-filter: blur(6px) saturate(1.8) brightness(1.1); box-shadow: inset 0 0 12px #ffffff26; transition: background-color .2s, transform .2s; }
-.glass-button::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; background: linear-gradient(135deg, #fffffff2, #ffffff40 28%, #ffffff14 50%, #ffffff40 72%, #ffffffd9); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
-.glass-button::after { content: ""; position: absolute; z-index: -1; left: 8%; right: 8%; top: 2px; height: 42%; border-radius: 999px; background: linear-gradient(180deg, #ffffff3d, #ffffff00); pointer-events: none; }
-.glass-button:hover { background: linear-gradient(180deg, #ffffff2b, #ffffff14 50%, #ffffff26); }
-html[data-theme="light"] .glass-button { background: linear-gradient(180deg, #ffffff8c, #c9d2dc40 52%, #ffffff73); box-shadow: inset 0 0 10px #fff; }
-html[data-theme="light"] .glass-button::before { background: linear-gradient(135deg, #ffffff, #7d8794b3 26%, #aab4c066 50%, #7d8794b3 74%, #ffffff); }
-html[data-theme="light"] .glass-button::after { background: linear-gradient(180deg, #ffffff, #ffffff00); }
-html[data-theme="light"] .glass-button:hover { background: linear-gradient(180deg, #ffffffbf, #c9d2dc59 52%, #ffffffa6); }
-
-/* A faint band of light drifts slowly across the glass all the time; hovering speeds it up. */
-.glass-button, html[data-theme="light"] .glass-button { overflow: hidden; }
-.glass-button > .glass-shine { position: absolute; z-index: -1; top: -20%; bottom: -20%; left: 0; width: 55%; translate: -140% 0; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, #ffffff12 35%, #ffffff30 50%, #ffffff12 65%, transparent); pointer-events: none; animation: glass-sweep 6s ease-in-out infinite; }
-html[data-theme="light"] .glass-button > .glass-shine { background: linear-gradient(90deg, transparent, #8fb4ff26 25%, #ffffffcc 50%, #ffb38a26 75%, transparent); }
-.glass-button:is(:hover, :focus-visible) { transform: translateY(-1px) scale(1.03); }
-/* Under the pointer the same sweep runs fast and a little brighter. */
-.glass-button:is(:hover, :focus-visible) > .glass-shine { animation-duration: 1.2s; filter: brightness(1.6) saturate(1.2); }
-@keyframes glass-sweep { 0% { translate: -140% 0; } 70%, 100% { translate: 280% 0; } }
-@media (prefers-reduced-motion: reduce) { .glass-button > .glass-shine { display: none; } }
-
 /* Tablets use the sideways layout too: horizontal drags belong to the page's own swipe handling. */
 .hs[data-horizontal] .hs-view, .project-slider, .ac-rail[data-rail] { touch-action: pan-y pinch-zoom; }
 @media (min-width: 700px) and (max-width: 1023px) {
@@ -983,3 +962,33 @@ html:not([data-theme="light"]) .noot-highlights {
 .noot-bento { display: flex; width: 100%; height: 100%; gap: var(--gap); }
 .noot-col { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; gap: var(--gap); }
 .noot-block { display: flex; flex: 2 1 0; min-width: 0; flex-direction: column; gap: var(--gap); }
+
+/* Gradient "cover art": a round, grainy, constantly moving blend of soft colours with a spinning record in the middle.
+   Size comes from --orb-size. It keeps moving even with reduced-motion on: it is the point of the player. */
+.orb { position: relative; display: block; flex: none; width: var(--orb-size, 64px); aspect-ratio: 1; font-size: var(--orb-size, 64px); border-radius: 50%; overflow: hidden; isolation: isolate; background: var(--o-ground); transform: translateZ(0); }
+.orb-field { position: absolute; inset: 0; background: linear-gradient(170deg, var(--o-sky) 5%, var(--o-ground) 95%); filter: hue-rotate(var(--orb-turn, 0deg)) saturate(1.3); }
+.orb-field::before { content: ""; position: absolute; inset: -35%; background: conic-gradient(from 0deg, var(--o-1), var(--o-sky), var(--o-2), var(--o-ground), var(--o-3), var(--o-light), var(--o-1)); opacity: .5; animation: orb-turn 14s linear infinite; animation-delay: var(--orb-delay, 0s); }
+.orb-blob { position: absolute; width: 78%; height: 78%; border-radius: 50%; filter: blur(.085em); will-change: transform; animation: orb-drift-a 7s ease-in-out infinite alternate; animation-delay: var(--orb-delay, 0s); }
+.orb-blob:nth-child(1) { left: -8%; top: -10%; background: var(--o-1); }
+.orb-blob:nth-child(2) { right: -12%; top: 18%; background: var(--o-2); animation-name: orb-drift-b; animation-duration: 9s; }
+.orb-blob:nth-child(3) { left: 12%; bottom: -16%; background: var(--o-3); animation-name: orb-drift-c; animation-duration: 11s; }
+.orb-blob:nth-child(4) { left: 28%; top: 6%; width: 46%; height: 46%; background: var(--o-light); opacity: .55; animation-name: orb-drift-d; animation-duration: 13s; }
+.orb::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: inherit; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 110px; mix-blend-mode: overlay; opacity: .45; pointer-events: none; }
+/* The record: the song's cover in a round label on a dark disc, spinning like a vinyl. */
+.orb-disc { position: absolute; z-index: 3; left: 50%; top: 50%; width: 56%; aspect-ratio: 1; margin: -28% 0 0 -28%; border-radius: 50%; background: #0b0b0d; }
+.orb-disc[data-spin] { animation: orb-spin 6s linear infinite; }
+.orb-disc img { position: absolute; inset: 7%; width: 86%; height: 86%; border-radius: 50%; object-fit: cover; }
+.orb-disc::after { content: ""; position: absolute; z-index: 2; left: 50%; top: 50%; width: 15%; aspect-ratio: 1; margin: -7.5% 0 0 -7.5%; border-radius: 50%; background: #0b0b0d; }
+@keyframes orb-turn { to { transform: rotate(360deg); } }
+@keyframes orb-spin { to { transform: rotate(360deg); } }
+@keyframes orb-drift-a { from { transform: translate(-26%, -22%) rotate(0deg) scale(.95); } to { transform: translate(62%, 52%) rotate(200deg) scale(1.3); } }
+@keyframes orb-drift-b { from { transform: translate(28%, -26%) rotate(0deg) scale(1.15); } to { transform: translate(-58%, 44%) rotate(-180deg) scale(.85); } }
+@keyframes orb-drift-c { from { transform: translate(-34%, 30%) rotate(0deg) scale(.9); } to { transform: translate(50%, -52%) rotate(160deg) scale(1.25); } }
+@keyframes orb-drift-d { from { transform: translate(-46%, 16%) scale(.85); } to { transform: translate(40%, 46%) scale(1.2); } }
+.song-swap { animation: song-swap-in 420ms cubic-bezier(.2,.8,.3,1) both; }
+@keyframes song-swap-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+/* The music player's round buttons: no hover effect. */
+.music-control { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--secondary); color: var(--foreground); }
+.music-control:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+/* The music player and mini player are exempt from the site-wide hover/press scaling on buttons. */
+.music-panel button, .music-panel [role="button"] { scale: none; transition: color .2s, background-color .2s, opacity .2s; }

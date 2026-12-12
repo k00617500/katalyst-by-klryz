@@ -41,6 +41,8 @@ declare global {
 }
 
 const TRACK_END_WINDOW_MS = 1200;
+// Progress that stalls this close to the end of a track counts as the track having finished.
+const TRACK_END_SLACK_MS = 2500;
 // Give a slow-starting embed a chance before retrying from the compact player.
 const PLAYBACK_START_TIMEOUT_MS = 6500;
 // Spotify previews report progress roughly once a second in the foreground. A few added seconds of
@@ -146,6 +148,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
   const songsRef = useRef(toolkitSongs);
   const loopRef = useRef(false);
   const shuffleOrderRef = useRef<number[] | null>(null);
+  /** The track the Spotify embed actually has loaded. It can differ from the selected song, so it is tracked on its own. */
+  const loadedUriRef = useRef(toolkitSongs[0].uri);
+  const onTrackEndedRef = useRef<() => void>(() => {});
 
   const updatePlaying = useCallback((playing: boolean) => {
     playingRef.current = playing;
@@ -169,9 +174,20 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     }, PLAYBACK_START_TIMEOUT_MS);
   }, [resetPlayback]);
 
+  /** Makes the embed hold the given track. True when it had to load it (it will play once it reports ready). */
+  const ensureLoaded = useCallback((uri: string) => {
+    const controller = controllerRef.current;
+    if (!controller || loadedUriRef.current === uri) return false;
+    readyRef.current = false;
+    lastPlaybackRef.current = null;
+    setDurationMs(0);
+    loadedUriRef.current = uri;
+    controller.loadUri(uri);
+    return true;
+  }, []);
+
   const loadSong = useCallback((index: number) => {
     if (!soundEnabledRef.current) { resumeAfterUnmute.current = false; toggleSound(); }
-    const previousUri = songsRef.current[songIndexRef.current].uri;
     const { uri } = songsRef.current[index];
     songIndexRef.current = index;
     hooksRef.current.onSongLoad?.();
@@ -179,16 +195,9 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     setCurrentSongIndex(index);
     setPositionMs(0);
 
-    const controller = controllerRef.current;
-    if (!controller) return;
-    if (uri !== previousUri) {
-      readyRef.current = false;
-      setDurationMs(0);
-      controller.loadUri(uri);
-    } else if (readyRef.current) {
-      controller.restart();
-    }
-  }, [requestPlayback, toggleSound]);
+    if (!controllerRef.current) return;
+    if (!ensureLoaded(uri) && readyRef.current) controllerRef.current.restart();
+  }, [requestPlayback, toggleSound, ensureLoaded]);
 
   const skipSong = useCallback((direction: 1 | -1) => {
     const order = shuffleOrderRef.current;
@@ -199,10 +208,12 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     loadSong(order ? order[next] : next);
   }, [loadSong]);
 
+  // When a song finishes, the next one starts by itself: the next in the list, the next in the shuffle order, or the same one on loop.
   const onTrackEnded = useCallback(() => {
     if (loopRef.current) loadSong(songIndexRef.current);
     else skipSong(1);
   }, [loadSong, skipSong]);
+  useEffect(() => { onTrackEndedRef.current = onTrackEnded; }, [onTrackEnded]);
 
   useEffect(() => {
     let cancelled = false;
@@ -216,6 +227,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       const target = document.createElement("div");
       container.replaceChildren(target);
       const initialUri = songsRef.current[songIndexRef.current].uri;
+      loadedUriRef.current = initialUri;
       api.createController(
         target,
         { uri: initialUri, width: "100%", height: 152 },
@@ -230,7 +242,12 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
           const trackProgress = () => {
             updatePlaying(true);
             if (stallWatchdogRef.current) clearTimeout(stallWatchdogRef.current);
-            stallWatchdogRef.current = setTimeout(() => updatePlaying(false), STALL_WATCHDOG_MS);
+            stallWatchdogRef.current = setTimeout(() => {
+              // Progress stopped right at the end of the track: it finished, so move on instead of sitting silent.
+              const last = lastPlaybackRef.current;
+              if (playRequestedRef.current && last && last.duration > 0 && last.position >= last.duration - TRACK_END_SLACK_MS) onTrackEndedRef.current();
+              else updatePlaying(false);
+            }, STALL_WATCHDOG_MS);
           };
           controller.addListener("ready", () => {
             if (cancelled) return;
@@ -271,8 +288,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
             if (playbackStartTimeoutRef.current) clearTimeout(playbackStartTimeoutRef.current);
             trackProgress();
           });
-          const selectedUri = songsRef.current[songIndexRef.current].uri;
-          if (selectedUri !== initialUri) controller.loadUri(selectedUri);
+          // the song shown on screen may have changed while the embed was starting: load the one that is shown
+          ensureLoaded(songsRef.current[songIndexRef.current].uri);
         },
       );
     };
@@ -295,7 +312,7 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
       if (window.onSpotifyIframeApiReady === initialize) delete window.onSpotifyIframeApiReady;
       script?.remove();
     };
-  }, [onTrackEnded, updatePlaying]);
+  }, [onTrackEnded, updatePlaying, ensureLoaded]);
 
   // Keep the catalog in lock-step with the live Spotify playlist (new songs, removals, cover art).
   useEffect(() => {
@@ -318,6 +335,8 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
         if (shuffleOrderRef.current) shuffleOrderRef.current = createShuffleOrder(next.length);
         setSongs(next);
         setCurrentSongIndex(index);
+        // the embed must hold the song the page shows, or pressing play would play a different one
+        if (!playRequestedRef.current && !playingRef.current) ensureLoaded(next[index].uri);
       } catch { /* keep the current list */ }
     };
     void sync();
@@ -325,17 +344,19 @@ export function MusicProvider({ children }: { children: React.ReactNode }) {
     const onVisible = () => { if (document.visibilityState === "visible") void sync(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => { cancelled = true; clearInterval(timer); document.removeEventListener("visibilitychange", onVisible); };
-  }, []);
+  }, [ensureLoaded]);
 
   const startPlayback = useCallback(() => {
     const controller = controllerRef.current;
     const position = lastPlaybackRef.current?.position ?? 0;
     requestPlayback();
+    // always play the song that is on screen, never whatever the embed happens to hold
+    if (ensureLoaded(songsRef.current[songIndexRef.current].uri)) return;
     if (controller && readyRef.current) {
       if (position > 0) controller.resume();
       else controller.play();
     }
-  }, [requestPlayback]);
+  }, [requestPlayback, ensureLoaded]);
 
   const dismissPlayer = useCallback(() => {
     playRequestedRef.current = false;

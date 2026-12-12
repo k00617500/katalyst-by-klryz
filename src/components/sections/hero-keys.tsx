@@ -101,7 +101,7 @@ export function HeroKeys() {
   }, []);
 
   return (
-    <div className="relative mx-auto -mt-3 w-full max-w-[720px]" style={{ height: "clamp(200px, 36svh, 360px)" }}>
+    <div className="relative mx-auto -mt-3 w-full max-w-[720px]" style={{ height: "clamp(140px, 22svh, 252px)" }}>
       <div
         ref={host}
         role="img"
