@@ -112,7 +112,7 @@ export function MusicCarousel({ songs, current, isPlaying, onPick, onToggle }: {
       onKeyDown={onKeyDown}
       // A drag that moved is not a tap on the orb under it.
       onClickCapture={(event) => { if (swiped.current) { swiped.current = false; event.stopPropagation(); event.preventDefault(); } }}
-      className="relative mx-auto aspect-[2.7/1] w-full cursor-grab touch-pan-y overflow-hidden select-none [container-type:inline-size] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)] active:cursor-grabbing"
+      className="relative mx-auto aspect-[4.1/1] w-full cursor-grab touch-pan-y overflow-hidden select-none [container-type:inline-size] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)] active:cursor-grabbing"
     >
       {offsets.map((offset) => {
         const index = wrap(current + offset);
@@ -141,10 +141,10 @@ export function MusicCarousel({ songs, current, isPlaying, onPick, onToggle }: {
               transition: dragging ? "filter 120ms linear" : "transform 700ms cubic-bezier(.2,1.1,.3,1), opacity 500ms ease, filter 300ms ease",
             }}
           >
-            <GradientOrb seed={song.id} cover={song.cover} title={song.title} spinning={middle && isPlaying} size="31cqw" />
+            <GradientOrb seed={song.id} cover={song.cover} title={song.title} spinning={middle && isPlaying} size="24cqw" />
             {middle && (
               <span aria-hidden="true" className="absolute inset-0 z-10 grid place-items-center">
-                <span className="grid aspect-square w-[22%] min-w-9 place-items-center rounded-full bg-white text-black">
+                <span className="grid aspect-square w-[26%] min-w-8 place-items-center rounded-full bg-white text-black">
                   {isPlaying ? <Pause className="size-4 fill-current" /> : <Play className="ml-0.5 size-4 fill-current" />}
                 </span>
               </span>

@@ -185,8 +185,8 @@ export function ToolkitSection() {
           />
         </ScrollReveal>
 
-        <ScrollReveal y={0} className="relative isolate w-full shrink-0 lg:w-[480px]">
-          <div ref={panelRef} className="relative z-10 rounded-2xl border border-border bg-background px-4 pt-3 pb-4">
+        <ScrollReveal y={0} className="relative isolate w-full shrink-0 lg:w-[380px]">
+          <div ref={panelRef} className="music-panel relative z-10 rounded-2xl border border-border bg-background px-4 pt-3 pb-3.5">
             <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-0.5">
               <button
                 type="button"
@@ -214,7 +214,7 @@ export function ToolkitSection() {
               <p className="min-w-0 truncate font-mono text-[11px] text-muted-foreground">{song.artist}</p>
             </div>
 
-            <div className="mt-4 flex items-center justify-center gap-5">
+            <div className="mt-3 flex items-center justify-center gap-5">
               <button
                 type="button"
                 aria-label={loop ? "Disable loop" : "Loop this song"}

@@ -957,3 +957,5 @@ main [data-pop="out"] { opacity: 0; scale: .88; translate: 0 34px; }
 /* The music player's round buttons: no hover effect. */
 .music-control { display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--secondary); color: var(--foreground); }
 .music-control:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+/* The music player and mini player are exempt from the site-wide hover/press scaling on buttons. */
+.music-panel button, .music-panel [role="button"] { scale: none; transition: color .2s, background-color .2s, opacity .2s; }

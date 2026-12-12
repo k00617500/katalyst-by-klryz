@@ -136,9 +136,11 @@ export function HeroSection() {
         <HeroKeys />
       </div>
 
+      {/* The bottom strip is frosted glass: translucent and blurred, so the hero's glow shows softly through, in light and dark. */}
+      <div className="relative z-10 border-t border-border/60 bg-foreground/[0.045] backdrop-blur-xl backdrop-saturate-150">
       <div
         data-hero-cta
-        className="relative z-10 flex items-center gap-2 border-t border-border/60 py-3 pl-6 font-mono text-xs text-muted-foreground md:pl-10 lg:pl-16"
+        className="flex items-center gap-2 py-3 pl-6 font-mono text-xs text-muted-foreground md:pl-10 lg:pl-16"
       >
         <ArrowDown className="size-3.5 animate-bounce" />
         Scroll to explore
@@ -146,7 +148,7 @@ export function HeroSection() {
 
       <div
         aria-hidden="true"
-        className="relative z-10 overflow-hidden border-t border-border/60 py-3"
+        className="overflow-hidden border-t border-border/60 py-3"
       >
         <div
           data-marquee-track
@@ -162,6 +164,7 @@ export function HeroSection() {
             </span>
           ))}
         </div>
+      </div>
       </div>
     </section>
   );
