@@ -26,7 +26,7 @@ export function ProjectCard({
       href={`/projects/${project.slug}`}
       className={cn(
         "group block overflow-hidden rounded-2xl bg-card transition-colors",
-        compact ? "hover:bg-muted" : "border border-border hover:border-brand",
+        "hover:bg-muted",
       )}
     >
       <div className="relative aspect-video overflow-hidden bg-muted">
@@ -64,7 +64,7 @@ export function ProjectCard({
             {project.technologies.slice(0, 4).map((tech) => (
               <span
                 key={tech}
-                className="rounded-md border border-border px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
+                className="rounded-md bg-muted px-2.5 py-1 font-mono text-[11px] text-muted-foreground"
               >
                 {tech}
               </span>
