@@ -28,7 +28,11 @@ const TOTAL_MS = GREETINGS.length * STEP_MS + LAST_HOLD_MS;
 export function Preloader() {
   const [loading, setLoading] = useState(true);
   const [index, setIndex] = useState(0);
-  const { playGreeting, locked } = useSound();
+  const { prepareSound, playGreeting, locked } = useSound();
+  /** False until audio has had its chance to wake up; the greetings start counting from then. */
+  const [ready, setReady] = useState(false);
+  /** Goes up when the greetings start over because sound only became available part-way through. */
+  const [run, setRun] = useState(0);
 
   useLayoutEffect(() => {
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) holdEffects();
@@ -41,44 +45,54 @@ export function Preloader() {
       setLoading(false);
       return;
     }
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    for (let i = 1; i < GREETINGS.length; i++) {
-      timers.push(setTimeout(() => setIndex(i), i * STEP_MS));
-    }
-    const end = TOTAL_MS;
-    timers.push(setTimeout(() => setLoading(false), end));
-    // start the page's entrance effects while the screen is fading away
-    timers.push(setTimeout(releaseEffects, end + 250));
-    return () => timers.forEach(clearTimeout);
-  }, []);
+    let cancelled = false;
+    void prepareSound().then(() => { if (!cancelled) setReady(true); });
+    return () => { cancelled = true; };
+  }, [prepareSound]);
+
+  // Each greeting is timed from the moment the one before it appeared, so a busy page can never squeeze two
+  // greetings (and their notes) together.
+  useEffect(() => {
+    if (!ready || !loading) return;
+    const last = index === GREETINGS.length - 1;
+    const timer = setTimeout(() => (last ? setLoading(false) : setIndex(index + 1)), last ? STEP_MS + LAST_HOLD_MS : STEP_MS);
+    return () => clearTimeout(timer);
+  }, [ready, loading, index, run]);
+
+  // start the page's entrance effects while the screen is fading away
+  useEffect(() => {
+    if (loading) return;
+    const timer = setTimeout(releaseEffects, 250);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   const word = GREETINGS[index];
 
-  // The greetings stay white for the first stretch, then turn the site's green slowly and end fully green,
+  // The greetings stay white for the first stretch, then turn the site's green (a deeper one in light mode) slowly and end fully green,
   // so the last ones are the green ones.
   const progress = useMotionValue(0);
   const green = useTransform(progress, [0, 0.4, 0.9, 1], [0, 0, 1, 1]);
-  const tint = useTransform(green, (t) => `color-mix(in srgb, var(--foreground) ${(1 - t) * 100}%, var(--brand) ${t * 100}%)`);
+  const tint = useTransform(green, (t) => `color-mix(in srgb, var(--foreground) ${(1 - t) * 100}%, var(--greeting-green) ${t * 100}%)`);
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!ready || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    progress.set(0);
     const controls = animate(progress, 1, { duration: TOTAL_MS / 1000, ease: "linear" });
     return () => controls.stop();
-  }, [progress]);
+  }, [progress, ready, run]);
 
-  // A soft note for every greeting. A browser keeps audio locked until the visitor's first tap, click, key press, swipe
-  // or scroll (the sound provider opens it on any of them); the moment it opens, the greeting on screen plays right away.
-  const indexRef = useRef(0);
+  // A soft note for every greeting. If the browser keeps audio locked, the visitor's first tap, click or key press
+  // opens it (see the sound provider) and the greetings start over from "Hello", so every one of them is heard.
   const missedRef = useRef(false);
   useEffect(() => {
-    indexRef.current = index;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    missedRef.current = !playGreeting(index, GREETINGS.length);
-  }, [index, playGreeting]);
+    if (!ready || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!playGreeting(index, GREETINGS.length)) missedRef.current = true;
+  }, [ready, index, run, playGreeting]);
   useEffect(() => {
-    if (locked || !missedRef.current) return;
+    if (locked || !loading || !missedRef.current) return;
     missedRef.current = false;
-    playGreeting(indexRef.current, GREETINGS.length);
-  }, [locked, playGreeting]);
+    setIndex(0);
+    setRun((count) => count + 1);
+  }, [locked, loading]);
 
   return (
     <AnimatePresence>
@@ -108,7 +122,7 @@ export function Preloader() {
                     fontFamily: "var(--font-google-sans), 'Google Sans', sans-serif",
                     WebkitTextFillColor: "transparent",
                     backgroundImage:
-                      "linear-gradient(105deg, color-mix(in srgb, currentColor 78%, transparent) 35%, color-mix(in srgb, currentColor 55%, white) 50%, color-mix(in srgb, currentColor 78%, transparent) 65%)",
+                      "linear-gradient(105deg, color-mix(in srgb, currentColor 78%, transparent) 35%, color-mix(in srgb, currentColor 55%, var(--greeting-shine)) 50%, color-mix(in srgb, currentColor 78%, transparent) 65%)",
                     backgroundSize: "300% 100%",
                     filter: "drop-shadow(0 0 16px color-mix(in srgb, currentColor 35%, transparent))",
                   }}

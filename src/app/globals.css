@@ -992,3 +992,7 @@ html:not([data-theme="light"]) .noot-highlights {
 .music-control:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 /* The music player and mini player are exempt from the site-wide hover/press scaling on buttons. */
 .music-panel button, .music-panel [role="button"] { scale: none; transition: color .2s, background-color .2s, opacity .2s; }
+
+/* Loading-screen greetings: the lime brand green and a white shine disappear on the light background. */
+:root { --greeting-green: var(--brand); --greeting-shine: white; }
+:root[data-theme="light"] { --greeting-green: #4d7300; --greeting-shine: #8a8a8a; }

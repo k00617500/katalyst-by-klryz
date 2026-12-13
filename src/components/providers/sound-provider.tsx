@@ -11,6 +11,8 @@ const SoundContext = createContext<{
   playNote: (frequency: number, click: boolean) => void;
   playKey: (key: number, volume: number, deep?: boolean) => void;
   playShuffle: (words: number, startDelay: number, revealSpan: number) => void;
+  /** Opens audio and resolves once its clock is really moving (or soon after, if the browser keeps it locked). */
+  prepareSound: () => Promise<void>;
   /** Plays the greeting note; returns false when the browser still keeps audio locked, so nothing was heard. */
   playGreeting: (step: number, total: number) => boolean;
 }>({
@@ -20,6 +22,7 @@ const SoundContext = createContext<{
   playNote: () => {},
   playKey: () => {},
   playShuffle: () => {},
+  prepareSound: () => Promise.resolve(),
   playGreeting: () => false,
 });
 const SOUND_KEY = "katalyst-sound";
@@ -289,11 +292,32 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
     window.setTimeout(() => out.disconnect(), (end - now + 1.5) * 1000);
   }, [running, burst, keyBus]);
 
+  // A freshly opened AudioContext can say "running" while the output device is still waking up: its clock stays at 0
+  // and anything scheduled then is lost. Waiting for the clock to move is what lets the first greetings be heard.
+  const prepareSound = useCallback(() => new Promise<void>((resolve) => {
+    if (!getPreference()) return resolve();
+    try {
+      if (!audio.current || audio.current.state === "closed") makeContext();
+      void audio.current?.resume().catch(() => {});
+    } catch { return resolve(); }
+    const started = performance.now();
+    const check = () => {
+      const context = audio.current;
+      const waited = performance.now() - started;
+      const ready = context?.state === "running" && context.currentTime > 0.1;
+      const locked = context?.state !== "running" && waited > 400;
+      if (ready || locked || waited > 2000) resolve();
+      else window.setTimeout(check, 40);
+    };
+    check();
+  }), [makeContext]);
+
   // The loading screen: each greeting gets a soft glassy note, climbing a pentatonic scale across the sequence,
   // with a little shimmer of air. The last one lands as a two-note chime.
   const playGreeting = useCallback((step: number, total: number) => {
     // Nothing has been clicked yet on a fresh visit, so the browser may keep audio locked: still try to open it
     // (it works when the browser already trusts the site), and stay quiet until it is running.
+    if (!getPreference()) return false;
     if (enabledRef.current && (!audio.current || audio.current.state === "closed")) {
       try { makeContext(); } catch { /* Web Audio may not be available. */ }
     }
@@ -313,7 +337,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
       const env = context.createGain();
       const decay = last ? 1.3 : 0.55;
       env.gain.setValueAtTime(0.0001, at);
-      env.gain.exponentialRampToValueAtTime(last ? 0.09 : 0.06, at + 0.008);
+      env.gain.exponentialRampToValueAtTime(last ? 0.16 : 0.14, at + 0.008);
       env.gain.exponentialRampToValueAtTime(0.0001, at + decay);
       env.connect(out);
       [[1, 1], [2.76, 0.22], [5.4, 0.08]].forEach(([ratio, level]) => {
@@ -526,7 +550,7 @@ export function SoundProvider({ children }: { children: React.ReactNode }) {
   }, [enabled]);
 
   useEffect(() => () => { void audio.current?.close().catch(() => {}); }, []);
-  return <SoundContext.Provider value={{ enabled, locked: locked && enabled, toggle, playNote, playKey, playShuffle, playGreeting }}>{children}</SoundContext.Provider>;
+  return <SoundContext.Provider value={{ enabled, locked: locked && enabled, toggle, playNote, playKey, playShuffle, prepareSound, playGreeting }}>{children}</SoundContext.Provider>;
 }
 
 export function useSound() {
