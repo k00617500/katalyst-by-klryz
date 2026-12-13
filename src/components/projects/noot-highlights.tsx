@@ -168,28 +168,8 @@ function Hero({ onOpen, className }: { onOpen: (index: number) => void; classNam
             </li>
           ))}
         </ul>
-        <div className="pointer-events-auto mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <a
-            href={NOOT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group inline-flex w-fit items-center gap-2 rounded-full bg-[#a8d63a] px-5 py-2.5 text-sm font-semibold text-[#14230a] transition-[filter,transform] hover:brightness-110 active:scale-[0.98]"
-          >
-            Visit
-          </a>
-          <ExploreLink />
-        </div>
       </div>
     </div>
-  );
-}
-
-/** The highlight's article: the Noot project page. */
-function ExploreLink({ className }: { className?: string }) {
-  return (
-    <Link href={ARTICLE} className={cn("group inline-flex items-center gap-1.5 text-lg font-medium text-[#4d6a0f] transition-colors hover:text-[#14230a] dark:text-[#a8d63a] dark:hover:text-[#d6f28a]", className)}>
-      Explore
-    </Link>
   );
 }
 
@@ -270,7 +250,9 @@ function Bento({ onOpen }: { onOpen: (index: number) => void }) {
             <a href={NOOT_URL} target="_blank" rel="noopener noreferrer" className="inline-flex w-fit items-center rounded-full bg-[#0b0f07] px-5 py-2.5 text-[11px] font-semibold tracking-wider text-white uppercase">
               Visit
             </a>
-            <ExploreLink className="!text-[#14230a] hover:!text-black" />
+            <Link href={ARTICLE} className="inline-flex items-center text-lg font-medium text-[#14230a] transition-colors hover:text-black">
+              Explore
+            </Link>
           </span>
         </div>
         <Shot name="home-phone" sizes="(min-width: 768px) 480px, 60vw" onOpen={onOpen} className="flex-1" />
