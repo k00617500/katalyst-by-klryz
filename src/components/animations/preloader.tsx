@@ -117,9 +117,12 @@ export function Preloader() {
                 {/* a bright band of light sweeps across each greeting, on top of a soft glow; all of it follows the text colour */}
                 <motion.span
                   dir="auto"
-                  className="bg-clip-text text-[clamp(1.875rem,9vw,2.25rem)] tracking-wide sm:text-5xl lg:text-6xl"
+                  className="bg-clip-text text-[clamp(1.875rem,9vw,2.25rem)] tracking-normal sm:text-5xl lg:text-6xl"
                   style={{
-                    fontFamily: "var(--font-google-sans), 'Google Sans', sans-serif",
+                    // the main-heading pixel font; scripts it has no glyphs for (Chinese, Japanese, Korean) fall through to Google Sans and the system font
+                    fontFamily: "var(--font-geist-pixel), var(--font-google-sans), 'Google Sans', sans-serif",
+                    fontWeight: 400,
+                    fontSynthesis: "none",
                     WebkitTextFillColor: "transparent",
                     backgroundImage:
                       "linear-gradient(105deg, color-mix(in srgb, currentColor 78%, transparent) 35%, color-mix(in srgb, currentColor 55%, var(--greeting-shine)) 50%, color-mix(in srgb, currentColor 78%, transparent) 65%)",

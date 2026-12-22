@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Space_Grotesk, DM_Sans, Inter, Gelasio, Instrument_Sans, Google_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import "./globals.css";
@@ -54,6 +55,14 @@ const googleSans = Google_Sans({
   variable: "--font-google-sans",
   subsets: ["latin"],
   weight: ["400"],
+});
+
+// Geist Pixel (SIL Open Font License, see fonts/geist-pixel-OFL.txt): the main heading of every page.
+const geistPixel = localFont({
+  src: "./fonts/geist-pixel-latin-400.woff2",
+  variable: "--font-geist-pixel",
+  weight: "400",
+  display: "swap",
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -111,6 +120,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         gelasio.variable,
         instrumentSans.variable,
         googleSans.variable,
+        geistPixel.variable,
         "font-sans",
       )}
     >
