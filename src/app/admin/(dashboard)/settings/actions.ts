@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { verifyAdminSession } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { parseChristmasMode, setChristmasMode } from "@/lib/site-settings";
+import { parseChristmasMode, setChristmasMode, setWpmTarget } from "@/lib/site-settings";
+import { MAX_WPM, MIN_WPM } from "@/lib/typing-test";
 
 export interface SettingsFormState {
   error?: string;
@@ -21,6 +22,12 @@ export async function updateProfileAction(_state: SettingsFormState, formData: F
 
   revalidatePath("/admin", "layout");
   return { success: true };
+}
+
+export async function setWpmTargetAction(wpm: number): Promise<{ error?: string }> {
+  await verifyAdminSession();
+  if (!Number.isInteger(wpm) || wpm < MIN_WPM || wpm > MAX_WPM) return { error: `Enter a whole number from ${MIN_WPM} to ${MAX_WPM}.` };
+  return setWpmTarget(wpm);
 }
 
 export async function setChristmasModeAction(mode: string): Promise<{ error?: string }> {

@@ -57,6 +57,8 @@ const CODES = ROWS.flat().map((key) => key.code);
 // The self-typing leaves return alone, so a pressed return always means a new archetype.
 const TYPED = CODES.filter((code) => code !== "Enter");
 const IDLE_MS = 10_000;
+// While a dialog (the typing test) covers the board, it neither types, sounds nor shuffles.
+const covered = () => Boolean(document.querySelector('[role="dialog"]'));
 
 export function MechanicalKeyboard({ onEnter }: { onEnter: () => void }) {
   const boardRef = useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export function MechanicalKeyboard({ onEnter }: { onEnter: () => void }) {
     let timer = 0;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const type = () => {
-      if (visible.current && !document.hidden) press(TYPED[Math.floor(Math.random() * TYPED.length)], 0.45);
+      if (visible.current && !document.hidden && !covered()) press(TYPED[Math.floor(Math.random() * TYPED.length)], 0.45);
       timer = window.setTimeout(type, 110 + Math.random() * 320);
     };
     if (!reduced) type();
@@ -102,7 +104,7 @@ export function MechanicalKeyboard({ onEnter }: { onEnter: () => void }) {
     const restart = () => {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        if (visible.current && !document.hidden) { press("Enter", 0.8); onEnter(); }
+        if (visible.current && !document.hidden && !covered()) { press("Enter", 0.8); onEnter(); }
         restart();
       }, IDLE_MS);
     };
@@ -119,7 +121,7 @@ export function MechanicalKeyboard({ onEnter }: { onEnter: () => void }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (!visible.current || event.repeat || target?.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (!visible.current || event.repeat || covered() || target?.closest("input, textarea, select, [contenteditable=true]")) return;
       const code = event.code === "NumpadEnter" || event.key === "Enter" ? "Enter" : event.code;
       // The physical Enter key always shuffles while the board is on screen, even when a button or link
       // (say, the slide arrow just clicked) still has focus: its own Enter action is cancelled instead.

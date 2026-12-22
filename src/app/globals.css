@@ -407,6 +407,17 @@ html:not([data-theme="light"]) .archetype-section {
   }
 }
 
+/* Floating tip above the keyboard that opens the typing test. */
+.wpm-tip { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; align-self: flex-end; margin-top: 1rem; padding: .5rem .625rem .5rem .875rem; background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 8px 20px #0000001f; font-size: .8125rem; cursor: pointer; animation: mkb-drift 2.6s ease-in-out infinite; }
+.wpm-tip:hover, .wpm-tip:focus-visible { border-color: var(--brand); animation-play-state: paused; }
+.wpm-tip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.wpm-tip svg { width: 1rem; height: 1rem; color: var(--brand-ink); }
+.wpm-tip kbd { padding: .125rem .5rem; background: var(--brand); color: var(--brand-foreground); border-radius: 999px; font: 500 .75rem var(--font-sans); }
+.wpm-tip-tap { display: none; }
+@media (hover: none) { .wpm-tip-keys { display: none; } .wpm-tip-tap { display: inline; } }
+@media (max-width: 640px) { .wpm-tip { align-self: center; } }
+@media (prefers-reduced-motion: reduce) { .wpm-tip { animation: none; } }
+.wpm-tip + .mkb { margin-top: .75rem; }
 .mkb { width: 100%; margin-top: 2.5rem; container-type: inline-size; user-select: none; }
 /* One key unit is 1/16 of the plate, so the whole board scales with its box. */
 .mkb-plate { --u: calc((100cqw - 3.2cqw) / 16); display: flex; flex-direction: column; padding: 1.4cqw; background: #4a4a4a; border: max(1px, .2cqw) solid #000; border-radius: 2cqw; box-shadow: inset 0 0 0 max(1px, .15cqw) #111, 0 1.5cqw 3cqw #0004; }

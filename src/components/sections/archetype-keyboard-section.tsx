@@ -2,6 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { MechanicalKeyboard } from "@/components/sections/mechanical-keyboard";
+import { WpmChallenge } from "@/components/sections/wpm-challenge";
 import { REVEAL_SPAN, START_DELAY, ScrambleText } from "@/components/animations/scramble-text";
 import { useSound } from "@/components/providers/sound-provider";
 import { archetypes } from "@/data/archetypes";
@@ -47,6 +48,8 @@ export function ArchetypeKeyboardSection() {
         <div className="archetype-display mt-8">
           <ScrambleText text={displayText} animate={index !== null} />
         </div>
+
+        <WpmChallenge />
 
         <MechanicalKeyboard onEnter={generate} />
       </div>

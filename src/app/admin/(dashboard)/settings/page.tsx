@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { verifyAdminSession } from "@/lib/auth/dal";
 import { SettingsForm } from "@/components/admin/settings-form";
 import { ChristmasModeControl } from "@/components/admin/christmas-mode-control";
-import { getChristmasMode } from "@/lib/site-settings";
+import { WpmTargetControl } from "@/components/admin/wpm-target-control";
+import { getChristmasMode, getWpmTarget } from "@/lib/site-settings";
 import { CheckCircle2, XCircle } from "lucide-react";
 
 export const metadata: Metadata = { title: "Settings — Admin", robots: { index: false } };
@@ -15,7 +16,7 @@ const INTEGRATIONS = [
 
 export default async function SettingsPage() {
   const { user, profile } = await verifyAdminSession();
-  const christmasMode = await getChristmasMode();
+  const [christmasMode, wpmTarget] = await Promise.all([getChristmasMode(), getWpmTarget()]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 p-6 lg:p-10">
@@ -33,6 +34,11 @@ export default async function SettingsPage() {
       <section className="space-y-4 rounded-lg border border-border p-5">
         <h2 className="text-sm font-medium text-foreground">Christmas mode</h2>
         <ChristmasModeControl initialMode={christmasMode} />
+      </section>
+
+      <section className="space-y-4 rounded-lg border border-border p-5">
+        <h2 className="text-sm font-medium text-foreground">Typing challenge</h2>
+        <WpmTargetControl initialTarget={wpmTarget} />
       </section>
 
       <section className="space-y-3 rounded-lg border border-border p-5">
