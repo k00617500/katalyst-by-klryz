@@ -36,6 +36,8 @@ export function PinballExperience() {
   const atRest = hud.phase === "ready" || hud.phase === "game-over";
   const gameOver = hud.phase === "game-over";
   const stuck = hud.phase === "stuck";
+  // A round in progress holds the Playground's sideways panels still; pausing (Esc) lets them move again.
+  const inRound = !!player && !atRest && !paused;
   const showStory = (storyOpen && seconds === 0) || !player;
   const personalBest = playerId ? Math.max(hud.highScore, scores.top.find((row) => row.deviceId === playerId)?.score ?? 0) : 0;
   const { nudge: nudgeTable } = game;
@@ -72,6 +74,10 @@ export function PinballExperience() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (inRound) cabinet.current?.dispatchEvent(new CustomEvent("hs:lock", { bubbles: true }));
+  }, [inRound]);
+
   const focusCabinet = () => cabinet.current?.focus({ preventScroll: true });
   const start = () => {
     if (!player) return;
@@ -80,7 +86,8 @@ export function PinballExperience() {
     game.startGame();
     focusCabinet();
     const target = window.matchMedia("(min-width: 700px)").matches ? cabinet.current?.closest(".pb-arcade") : cabinet.current;
-    target?.scrollIntoView({ block: "start" });
+    // Inside the sideways panels the lock above lines the table up; scrolling to it would slide the panels.
+    if (!cabinet.current?.closest('[data-horizontal="true"]')) target?.scrollIntoView({ block: "start" });
   };
   const show = (dialog: "story" | "instructions") => {
     if (playing) game.togglePause();
@@ -90,7 +97,7 @@ export function PinballExperience() {
   const clock = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 
   return (
-    <section className="pb-arcade" aria-label="Playground pinball arcade">
+    <section className="pb-arcade" aria-label="Playground pinball arcade" data-hs-lock={inRound || undefined}>
       <h2 className="sr-only">Playground Pinball</h2>
       {player && <p className="pb-greeting">What&apos;s up, {player}?!</p>}
       <div className="pb-layout" ref={layout}>

@@ -28,6 +28,8 @@ function scrollsInside(target: EventTarget | null, delta: number, stop: HTMLElem
  * On desktop and tablet the children become full-screen panels: the block sticks under the header and each wheel step
  * swipes to the next (down) or previous (up) panel. Everywhere else the children flow as usual — the wrappers
  * are `display: contents`, so switching never remounts them.
+ * While the current panel holds a `[data-hs-lock]` element (a game in progress), wheel, keys and swipes stay put.
+ * Dispatch an `hs:lock` event from it to line its panel up.
  */
 export function HorizontalScroll({ children, header, label }: { children: ReactNode; header?: ReactNode; label: string }) {
   const desktop = useDesktop();
@@ -61,6 +63,12 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
     const start = () => outer.getBoundingClientRect().top + window.scrollY - top;
     const end = () => start() + step * Math.max(0, panels.length - 1);
     const current = () => Math.max(0, Math.min(panels.length - 1, Math.round((window.scrollY - start()) / step)));
+
+    const locked = () => {
+      const lock = track.querySelector("[data-hs-lock]");
+      const y = window.scrollY;
+      return !!lock && y >= start() - 2 && y <= end() + 2 && !!panels[current()]?.contains(lock);
+    };
 
     const paint = () => {
       frame = 0;
@@ -118,6 +126,10 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
       if (document.body.hasAttribute("data-scroll-locked") || document.body.style.overflow === "hidden") return;
       if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
       const delta = event.deltaMode === 1 ? event.deltaY * 40 : event.deltaY;
+      if (locked()) {
+        if (!scrollsInside(event.target, delta, outer)) event.preventDefault();
+        return;
+      }
       const y = smoothScroll.target ?? window.scrollY;
       const from = start();
       const to = end();
@@ -142,12 +154,25 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
     };
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
+      if (event.defaultPrevented) return;
+      const sideways = event.key === "ArrowLeft" || event.key === "ArrowRight";
+      // Keys that would scroll the page, and so slide the panels, do nothing mid-game.
+      const scrolls = sideways || ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)
+        || (event.key === " " && !(event.target instanceof Element && event.target.closest("button")));
+      const hold = scrolls && locked();
+      if (!sideways && !hold) return;
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [role="slider"], [role="radiogroup"], [role="dialog"]')) return;
       const y = window.scrollY;
       if (y < start() - 2 || y > end() + 2) return;
       event.preventDefault();
-      go(current() + (event.key === "ArrowRight" ? 1 : -1));
+      if (!hold) go(current() + (event.key === "ArrowRight" ? 1 : -1));
+    };
+    const onLock = (event: Event) => {
+      const at = panels.findIndex((panel) => panel.contains(event.target as Node));
+      if (at >= 0) go(at, true);
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (locked() && !scrollsInside(event.target, 1, outer) && !scrollsInside(event.target, -1, outer)) event.preventDefault();
     };
 
     const show = (id: string, instant: boolean) => {
@@ -205,7 +230,8 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
       const dx = event.changedTouches[0].clientX - began.x;
       const dy = event.changedTouches[0].clientY - began.y;
       const pinned = began.scroll >= start() - 2 && began.scroll <= end() + 2;
-      if (pinned && !began.own && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (locked()) from = null;
+      else if (pinned && !began.own && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         from = null;
         go(Math.round((began.scroll - start()) / step) + (dx < 0 ? 1 : -1));
       } else settle();
@@ -222,6 +248,7 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("scroll", settle, { passive: true });
     outer.addEventListener("touchstart", onTouchStart, { passive: true });
+    outer.addEventListener("touchmove", onTouchMove, { passive: false });
     outer.addEventListener("touchend", onTouchEnd, { passive: true });
     outer.addEventListener("touchcancel", onTouchEnd, { passive: true });
     // On document so this runs before the page-wide smooth scrolling on window.
@@ -229,6 +256,7 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
     window.addEventListener("keydown", onKey);
     document.addEventListener("click", onClick);
     track.addEventListener("focusin", onFocus);
+    track.addEventListener("hs:lock", onLock);
     // Reveal animations further down measured the page before this block grew.
     const refresh = window.setTimeout(() => { ScrollTrigger.refresh(); show(location.hash.slice(1), true); }, 200);
 
@@ -244,12 +272,14 @@ export function HorizontalScroll({ children, header, label }: { children: ReactN
       window.removeEventListener("scroll", settle);
       window.clearTimeout(settleTimer);
       outer.removeEventListener("touchstart", onTouchStart);
+      outer.removeEventListener("touchmove", onTouchMove);
       outer.removeEventListener("touchend", onTouchEnd);
       outer.removeEventListener("touchcancel", onTouchEnd);
       document.removeEventListener("wheel", onWheel);
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onClick);
       track.removeEventListener("focusin", onFocus);
+      track.removeEventListener("hs:lock", onLock);
       delete outer.dataset.horizontal;
       outer.style.height = "";
       sticky.style.top = "";

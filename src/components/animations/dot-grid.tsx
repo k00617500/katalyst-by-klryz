@@ -6,7 +6,7 @@ import { useEffect, useRef } from "react";
  * Fixed full-screen dot grid behind every public page.
  *  - very faint, translucent square dots on a 14px grid, fainter toward the middle where the content sits;
  *  - a corner of brand-green dots at the top left;
- *  - no dots under text: any dot that would sit behind a line of text (plus a little air around it) is left out, so copy stays readable;
+ *  - no dots under text or forms: any dot that would sit behind a line of text (plus a little air around it), or anywhere on a form, is left out, so copy stays readable;
  *  - a tail behind the cursor: dots near its path light up brand green and fade out over about a second.
  * Idle, it paints once and stops. It only animates while a tail is fading, and not at all with reduced motion.
  */
@@ -16,7 +16,7 @@ const SIZE = 2; // px, square dots
 const RADIUS = 48; // px, how far the tail reaches either side of the path
 const LIFE = 1100; // ms a tail point takes to fade out
 const MAX_POINTS = 220;
-const TEXT_AIR = 9; // px of clear space kept around every line of text
+const TEXT_AIR = 9; // px of clear space kept around every line of text, form and field
 
 type Trail = { x: number; y: number; t: number };
 
@@ -39,7 +39,7 @@ export function DotGrid() {
     let base = new Float32Array(0); // resting alpha per dot (before theme colour)
     let corner = new Float32Array(0); // green corner strength per dot
     let heat = new Float32Array(0); // tail strength per dot, rebuilt every frame
-    let blocked = new Uint8Array(0); // 1 where a dot would sit behind text
+    let blocked = new Uint8Array(0); // 1 where a dot would sit behind text or a form
     let textSig = "";
     let trail: Trail[] = [];
     let raf = 0;
@@ -75,7 +75,7 @@ export function DotGrid() {
       }
     };
 
-    /** Marks every dot that falls behind (or right next to) a line of text currently on screen. Returns true if anything moved. */
+    /** Marks every dot that falls behind (or right next to) a form, a field or a line of text currently on screen. Returns true if anything moved. */
     const scanText = () => {
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
         acceptNode: (n) => {
@@ -88,17 +88,20 @@ export function DotGrid() {
       const range = document.createRange();
       const next = new Uint8Array(cols * rows);
       let sig = "";
+      const block = (rc: DOMRect) => {
+        if (rc.width < 1 || rc.height < 1 || rc.bottom < 0 || rc.top > h || rc.right < 0 || rc.left > w) return;
+        const c0 = Math.max(0, Math.floor((rc.left - TEXT_AIR) / PITCH));
+        const c1 = Math.min(cols - 1, Math.floor((rc.right + TEXT_AIR) / PITCH));
+        const r0 = Math.max(0, Math.floor((rc.top - TEXT_AIR) / PITCH));
+        const r1 = Math.min(rows - 1, Math.floor((rc.bottom + TEXT_AIR) / PITCH));
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) next[r * cols + c] = 1;
+        sig += `${c0},${r0},${c1},${r1};`;
+      };
+      // placeholders and typed values are not text nodes, and fields are see-through, so clear whole forms
+      for (const el of document.querySelectorAll("form, input, textarea, select")) block(el.getBoundingClientRect());
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         range.selectNodeContents(n);
-        for (const rc of range.getClientRects()) {
-          if (rc.width < 1 || rc.height < 1 || rc.bottom < 0 || rc.top > h || rc.right < 0 || rc.left > w) continue;
-          const c0 = Math.max(0, Math.floor((rc.left - TEXT_AIR) / PITCH));
-          const c1 = Math.min(cols - 1, Math.floor((rc.right + TEXT_AIR) / PITCH));
-          const r0 = Math.max(0, Math.floor((rc.top - TEXT_AIR) / PITCH));
-          const r1 = Math.min(rows - 1, Math.floor((rc.bottom + TEXT_AIR) / PITCH));
-          for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) next[r * cols + c] = 1;
-          sig += `${c0},${r0},${c1},${r1};`;
-        }
+        for (const rc of range.getClientRects()) block(rc);
       }
       if (sig === textSig) return false;
       textSig = sig;
