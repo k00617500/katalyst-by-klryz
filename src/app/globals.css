@@ -942,17 +942,22 @@ main [data-pop="out"] { opacity: 0; scale: .88; translate: 0 34px; }
 .nav-fx-collapse .nav-fx-icon { opacity: 1; scale: 1; }
 
 /* --- Projects "Highlights": the Noot card (see components/projects/noot-highlights). --- */
-.noot-highlights { --hero-bg: #f3f3f3; --hero-fg: #111; --hero-muted: #5b5e64; --hero-line: #0000001f; }
-html:not([data-theme="light"]) .noot-highlights { --hero-bg: #0d0d0e; --hero-fg: #f4f4f5; --hero-muted: #9a9ca2; --hero-line: #ffffff26; }
+.noot-highlights { --hero-bg: #f3f3f3; --hero-fg: #111; --hero-muted: #5b5e64; --hero-tile: #fff; }
+html:not([data-theme="light"]) .noot-highlights { --hero-bg: #0d0d0e; --hero-fg: #f4f4f5; --hero-muted: #9a9ca2; --hero-tile: #ffffff12; }
 
-/* The landing-page screenshot, whole and at its own shape, with "Built with" beside it (under it on phones). */
+/* The launch video at its own shape, with the "Built with" logos beside it (under it on phones and portrait screens). */
 .noot-hero-card { display: flex; flex-direction: column; justify-content: center; gap: 1.25rem; padding: 1rem 1rem 1.5rem; background: var(--hero-bg); color: var(--hero-fg); }
-.noot-hero-media { position: relative; display: block; flex: none; width: 100%; aspect-ratio: 1986 / 1059; }
+.noot-hero-media { position: relative; flex: none; width: 100%; aspect-ratio: 16 / 9; }
 .noot-hero-copy { padding: 0 0.5rem; }
-@media (min-width: 1024px) {
-  .noot-hero-card { flex-direction: row; align-items: center; gap: 2.5rem; padding: 1rem; }
-  .noot-hero-media { width: calc(100% - 22.5rem); }
-  .noot-hero-copy { flex: none; width: 20rem; padding: 0; }
+.noot-stack { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr)); gap: 0.5rem; }
+@media (orientation: portrait) {
+  .noot-hero-media { align-self: center; max-width: 24rem; aspect-ratio: 9 / 16; }
+}
+@media (min-width: 1024px) and (orientation: landscape) {
+  .noot-hero-card { flex-direction: row; align-items: center; gap: 2rem; padding: 1rem; }
+  .noot-hero-media { flex: 1; width: auto; min-width: 0; }
+  .noot-hero-copy { flex: none; width: 17rem; padding: 0; }
+  .noot-stack { grid-template-columns: repeat(4, 1fr); }
 }
 
 /* Gradient "cover art": a round, grainy, constantly moving blend of soft colours with a spinning record in the middle.
