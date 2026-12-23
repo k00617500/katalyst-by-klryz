@@ -1,7 +1,7 @@
 import {
   SiTypescript, SiNextdotjs, SiReact, SiTailwindcss, SiShadcnui, SiFramer, SiThreedotjs, SiMaplibre,
   SiSupabase, SiPostgresql, SiSqlite, SiZod, SiCapacitor, SiAndroid, SiSwift,
-  SiGooglegemini, SiOllama, SiMediapipe, SiPython, SiFastapi, SiOpencv, SiPaddlepaddle, SiVercel,
+  SiGooglegemini, SiOllama, SiMediapipe, SiPython, SiFastapi, SiOpencv, SiPaddlepaddle, SiGithub, SiVercel,
 } from "react-icons/si";
 import type { ToolkitItem } from "@/data/toolkit";
 
@@ -29,5 +29,6 @@ export const nootStack: ToolkitItem[] = [
   { name: "FastAPI", icon: SiFastapi, color: "#009688" },
   { name: "OpenCV", icon: SiOpencv, color: "#7A6CF0" },
   { name: "PaddlePaddle", icon: SiPaddlepaddle, color: "#2F6BFF" },
+  { name: "GitHub", icon: SiGithub, color: "adaptive" },
   { name: "Vercel", icon: SiVercel, color: "adaptive" },
 ];
