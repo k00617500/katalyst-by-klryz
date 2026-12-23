@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { Maximize2, Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import { nootStack } from "@/data/noot-stack";
@@ -127,16 +127,17 @@ function Film({ film, autoPlay, stopped, onExpand }: { film: (typeof FILM)["land
   );
 }
 
-/** The logos of everything Noot is built with. The name shows on hover and is read by screen readers. */
+/** The logos of everything Noot is built with: white at rest; hovering (or tapping) one shows its brand color and name. */
 function Stack() {
   return (
     <div className="noot-hero-copy">
       <p className="font-mono text-[10px] tracking-[0.18em] text-[var(--hero-muted)] uppercase">Built with</p>
       <ul className="noot-stack mt-3">
         {nootStack.map(({ name, icon: Icon, color }) => (
-          <li key={name} title={name} className="grid aspect-square place-items-center rounded-xl bg-[var(--hero-tile)] transition-transform duration-200 hover:-translate-y-0.5">
-            <Icon aria-hidden className="size-[55%]" style={{ color: color === "adaptive" ? "var(--hero-fg)" : color }} />
-            <span className="sr-only">{name}</span>
+          // Brands whose own color is black or white stay white.
+          <li key={name} tabIndex={0} className="noot-tile" style={{ "--brand": color === "adaptive" ? "#fff" : color } as CSSProperties}>
+            <Icon aria-hidden className="size-[52%]" />
+            <span className="noot-tile-name">{name}</span>
           </li>
         ))}
       </ul>
