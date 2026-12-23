@@ -1,6 +1,6 @@
 import {
   SiTypescript, SiNextdotjs, SiReact, SiTailwindcss, SiShadcnui, SiFramer, SiThreedotjs, SiMaplibre,
-  SiSupabase, SiPostgresql, SiSqlite, SiZod, SiCapacitor, SiAndroid, SiSwift, SiFirebase,
+  SiSupabase, SiPostgresql, SiSqlite, SiZod, SiCapacitor, SiAndroid, SiSwift,
   SiGooglegemini, SiOllama, SiMediapipe, SiPython, SiFastapi, SiOpencv, SiPaddlepaddle, SiVercel,
 } from "react-icons/si";
 import type { ToolkitItem } from "@/data/toolkit";
@@ -22,7 +22,6 @@ export const nootStack: ToolkitItem[] = [
   { name: "Capacitor", icon: SiCapacitor, color: "#119EFF" },
   { name: "Android", icon: SiAndroid, color: "#3DDC84" },
   { name: "Swift", icon: SiSwift, color: "#F05138" },
-  { name: "Firebase", icon: SiFirebase, color: "#DD2C00" },
   { name: "Google Gemini", icon: SiGooglegemini, color: "#8E75B2" },
   { name: "Ollama", icon: SiOllama, color: "adaptive" },
   { name: "MediaPipe", icon: SiMediapipe, color: "#0097A7" },
